@@ -27,6 +27,9 @@ services:
   web:
     image: ${WEB_IMAGE:-ghcr.io/simonjamesodell/yehthatrocks-web:latest}
     restart: unless-stopped
+    # Prevent the Next.js server from growing unbounded and starving the 2GB
+    # host (observed at 1GB RSS -> 2GB swap thrash, load ~6 on 2 vCPUs).
+    mem_limit: 1g
     depends_on:
       db:
         condition: service_healthy
@@ -59,6 +62,9 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-noreply@example.com}
       NODE_ENV: production
+      # Cap the V8 heap and expose gc() so the memory-pressure-guard's
+      # global.gc() call is effective (silent no-op without --expose-gc).
+      NODE_OPTIONS: "--max-old-space-size=768 --expose-gc"
       # Bot-defense lever: proof-of-work difficulty in leading zero bits.
       # 24 is the default (~30s solve, ~64× the old 18-bit cost). The client
       # solver now yields to the event loop, so the silent background solve
