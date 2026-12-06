@@ -16,6 +16,16 @@ const SSE_CONNECTION_LIMIT_PER_IP = Math.max(
   Number(process.env.CHAT_SSE_MAX_CONNECTIONS_PER_IP || "3"),
 );
 
+// Hard cap on how long a single SSE stream may live. A half-open connection
+// (client vanished without a clean FIN) never fires the abort listener and the
+// heartbeat enqueue is silently buffered by TCP, so without this cap a stream
+// could linger for days (observed at 30h+). EventSource clients auto-reconnect
+// on close, so reaping long-lived streams is invisible to users.
+const SSE_MAX_CONNECTION_LIFETIME_MS = Math.max(
+  60_000,
+  Number(process.env.CHAT_SSE_MAX_CONNECTION_LIFETIME_MS || "3_600_000"),
+);
+
 const activeSseConnectionIds = new Set<string>();
 const activeSseConnectionIdsByIp = new Map<string, Set<string>>();
 
@@ -113,6 +123,7 @@ export async function GET(request: NextRequest) {
   const stream = new ReadableStream({
     start(controller) {
       let closed = false;
+      let lifetimeTimer: ReturnType<typeof setTimeout> | null = null;
 
       const cleanup = (closeController: boolean) => {
         if (closed) {
@@ -122,6 +133,10 @@ export async function GET(request: NextRequest) {
         closed = true;
         chatEvents.off(channel, handler);
         clearInterval(heartbeat);
+        if (lifetimeTimer) {
+          clearTimeout(lifetimeTimer);
+          lifetimeTimer = null;
+        }
         request.signal.removeEventListener("abort", onAbort);
         releaseSseConnectionSlot(clientIp, connectionId);
         releaseResources = null;
@@ -156,6 +171,8 @@ export async function GET(request: NextRequest) {
           cleanup(false);
         }
       }, 25_000);
+
+      lifetimeTimer = setTimeout(() => cleanup(true), SSE_MAX_CONNECTION_LIFETIME_MS);
 
       const onAbort = () => cleanup(true);
       request.signal.addEventListener("abort", onAbort, { once: true });

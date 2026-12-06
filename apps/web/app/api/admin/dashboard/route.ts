@@ -299,7 +299,23 @@ async function loadDashboardPayloadFromCacheTable(): Promise<DashboardPayloadWit
     usedFallback = true;
   }
 
-  (payload as Record<string, unknown>).audience = await loadAudienceData();
+  // Audience analytics are precomputed by the maintenance job
+  // (scripts/maintain-admin-dashboard-cache.mjs) and stored in the cache
+  // payload. Only fall back to the expensive live queries when the cached
+  // payload predates that change — detected by a missing/non-array
+  // `retentionCohorts`, which a real audience computation always populates
+  // (two entries, even when both cohorts are zero).
+  const cachedAudience = (payload as Record<string, unknown>).audience as
+    | { retentionCohorts?: unknown }
+    | undefined;
+  const hasCachedAudience =
+    Array.isArray(cachedAudience?.retentionCohorts) &&
+    (cachedAudience?.retentionCohorts as unknown[]).length > 0;
+
+  if (!hasCachedAudience) {
+    (payload as Record<string, unknown>).audience = await loadAudienceData();
+    usedFallback = true;
+  }
 
   return { payload: payload as Record<string, unknown>, usedFallback };
 }

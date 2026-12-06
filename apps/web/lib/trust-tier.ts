@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 import type { AuthContext } from "@/lib/auth-request";
 import { isFlagged, isWarm } from "@/lib/trust-reputation";
-import { verifyBotOkCookie } from "@/lib/trust";
+import { hasSpoofedChromeUserAgent, verifyBotOkCookie } from "@/lib/trust";
 
 const BOTOK_COOKIE = "ytr_botok";
 
@@ -76,7 +76,7 @@ export function resolveTrustTier(
     return { tier: 2, reason: "proof-of-work" };
   }
 
-  if (isWarm(request)) {
+  if (!hasSpoofedChromeUserAgent(request) && isWarm(request)) {
     return { tier: 2, reason: "warm-activity" };
   }
 

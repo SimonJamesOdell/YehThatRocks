@@ -329,6 +329,188 @@ async function refreshRollupTables() {
   ]);
 }
 
+// ---------------------------------------------------------------------------
+// Audience analytics (frequency distribution + retention cohorts)
+//
+// Previously computed live inside the Next.js dashboard route on EVERY request
+// (apps/web/app/api/admin/dashboard/route.ts `loadAudienceData`) — 11 heavy
+// COUNT(DISTINCT ...) full scans over analytics_events per dashboard refresh,
+// which was the dominant production DB load (1.2M+ slow queries). Moved here so
+// they run once per maintenance tick (every 15 min) and are stored in
+// admin_dashboard_cache. The route now reads `payload.audience` from cache
+// instead of recomputing. Keep these queries in sync with the route's
+// `loadAudienceData` / `loadAudienceWindow` fallback.
+// ---------------------------------------------------------------------------
+
+function buildFrequencyLabel(days) {
+  if (days >= 21) return "21+ days";
+  if (days >= 15) return "15+ days";
+  if (days >= 11) return "11+ days";
+  if (days >= 8) return "8+ days";
+  if (days >= 6) return "6+ days";
+  if (days >= 5) return "5+ days";
+  if (days >= 4) return "4+ days";
+  if (days >= 3) return "3+ days";
+  if (days >= 2) return "2+ days";
+  return "1+ day";
+}
+
+function buildFrequencyDistribution(freqRows) {
+  const sorted = [...freqRows].sort(
+    (a, b) => Number(b.days_visited) - Number(a.days_visited),
+  );
+
+  const thresholds = [21, 15, 11, 8, 6, 5, 4, 3, 2, 1];
+  const cumulativeBuckets = [];
+
+  let runningTotal = 0;
+  for (const threshold of thresholds) {
+    while (sorted.length > 0 && Number(sorted[0].days_visited) >= threshold) {
+      runningTotal += Number(sorted[0].people);
+      sorted.shift();
+    }
+    if (runningTotal > 0) {
+      cumulativeBuckets.push({
+        label: buildFrequencyLabel(threshold),
+        daysMin: threshold,
+        daysMax: 999,
+        people: runningTotal,
+      });
+    }
+  }
+
+  return cumulativeBuckets.reverse();
+}
+
+function extractRetention(rows, label) {
+  const row = rows[0];
+  if (!row) {
+    return { label, cohortSize: 0, returned: 0, rate: 0 };
+  }
+
+  const cohortSize = Number(row.cohort_size);
+  const returned = Number(row.returned);
+  const rate = cohortSize > 0 ? Math.round((returned / cohortSize) * 100) : 0;
+
+  return { label, cohortSize, returned, rate };
+}
+
+async function computeAudienceWindow(days) {
+  const [freqRows, returningCountRows, totalVisitorRows] = await Promise.all([
+    prisma.$queryRawUnsafe(`
+      SELECT days_visited, COUNT(*) AS people
+      FROM (
+        SELECT COALESCE(CAST(user_id AS CHAR), visitor_id) AS identity_val,
+               COUNT(DISTINCT DATE(created_at)) AS days_visited
+        FROM analytics_events
+        WHERE event_type = 'page_view'
+          AND is_new_visitor = 0
+          AND is_suspected_bot = 0
+          AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ${days} DAY)
+        GROUP BY identity_val
+      ) t
+      GROUP BY days_visited
+      ORDER BY days_visited ASC
+    `).catch(() => []),
+    prisma.$queryRawUnsafe(`
+      SELECT COUNT(DISTINCT COALESCE(CAST(user_id AS CHAR), visitor_id)) AS count
+      FROM analytics_events
+      WHERE event_type = 'page_view'
+        AND is_new_visitor = 0
+        AND is_suspected_bot = 0
+        AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ${days} DAY)
+    `).catch(() => []),
+    prisma.$queryRawUnsafe(`
+      SELECT COUNT(DISTINCT COALESCE(CAST(user_id AS CHAR), visitor_id)) AS count
+      FROM analytics_events
+      WHERE event_type = 'page_view'
+        AND is_suspected_bot = 0
+        AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ${days} DAY)
+    `).catch(() => []),
+  ]);
+
+  return {
+    frequencyDistribution: buildFrequencyDistribution(freqRows),
+    returningVisitorCount: toNumber(returningCountRows[0]?.count),
+    totalVisitorCount: toNumber(totalVisitorRows[0]?.count),
+  };
+}
+
+async function computeAudienceData() {
+  const nowIso = new Date().toISOString();
+
+  const [window30, window60, window90, retention7Rows, retention30Rows] = await Promise.all([
+    computeAudienceWindow(30),
+    computeAudienceWindow(60),
+    computeAudienceWindow(90),
+    prisma.$queryRawUnsafe(`
+      SELECT
+        COUNT(DISTINCT cohort.identity_val) AS cohort_size,
+        COUNT(DISTINCT returnees.identity_val) AS returned
+      FROM (
+        SELECT DISTINCT COALESCE(CAST(user_id AS CHAR), visitor_id) AS identity_val
+        FROM analytics_events
+        WHERE event_type = 'page_view'
+          AND is_new_visitor = 1
+          AND is_suspected_bot = 0
+          AND DATE(created_at) = DATE_SUB(UTC_DATE(), INTERVAL 7 DAY)
+      ) cohort
+      LEFT JOIN (
+        SELECT DISTINCT COALESCE(CAST(user_id AS CHAR), visitor_id) AS identity_val
+        FROM analytics_events
+        WHERE event_type = 'page_view'
+          AND is_new_visitor = 0
+          AND is_suspected_bot = 0
+          AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY)
+      ) returnees ON returnees.identity_val = cohort.identity_val
+    `).catch(() => []),
+    prisma.$queryRawUnsafe(`
+      SELECT
+        COUNT(DISTINCT cohort.identity_val) AS cohort_size,
+        COUNT(DISTINCT returnees.identity_val) AS returned
+      FROM (
+        SELECT DISTINCT COALESCE(CAST(user_id AS CHAR), visitor_id) AS identity_val
+        FROM analytics_events
+        WHERE event_type = 'page_view'
+          AND is_new_visitor = 1
+          AND is_suspected_bot = 0
+          AND DATE(created_at) = DATE_SUB(UTC_DATE(), INTERVAL 30 DAY)
+      ) cohort
+      LEFT JOIN (
+        SELECT DISTINCT COALESCE(CAST(user_id AS CHAR), visitor_id) AS identity_val
+        FROM analytics_events
+        WHERE event_type = 'page_view'
+          AND is_new_visitor = 0
+          AND is_suspected_bot = 0
+          AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY)
+      ) returnees ON returnees.identity_val = cohort.identity_val
+    `).catch(() => []),
+  ]);
+
+  const retentionCohorts = [
+    extractRetention(retention7Rows, "7-day"),
+    extractRetention(retention30Rows, "30-day"),
+  ];
+
+  return {
+    generatedAt: nowIso,
+    frequencyDistribution: window30.frequencyDistribution,
+    retentionCohorts,
+    returningVisitorCount: window30.returningVisitorCount,
+    totalVisitorCount: window30.totalVisitorCount,
+    window60: {
+      frequencyDistribution: window60.frequencyDistribution,
+      returningVisitorCount: window60.returningVisitorCount,
+      totalVisitorCount: window60.totalVisitorCount,
+    },
+    window90: {
+      frequencyDistribution: window90.frequencyDistribution,
+      returningVisitorCount: window90.returningVisitorCount,
+      totalVisitorCount: window90.totalVisitorCount,
+    },
+  };
+}
+
 async function computeAdminDashboardData() {
   const startedAt = Date.now();
 
@@ -695,6 +877,8 @@ async function computeAdminDashboardData() {
     }
   })();
 
+  const audience = await computeAudienceData();
+
   const payload = {
     ok: true,
     meta: {
@@ -800,6 +984,7 @@ async function computeAdminDashboardData() {
       },
       activeHours,
     },
+    audience,
   };
 
   return payload;

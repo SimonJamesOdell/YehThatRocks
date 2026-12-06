@@ -354,6 +354,7 @@ model AnalyticsEvent {
   @@index([sessionId])
   @@index([eventType, createdAt])
   @@index([isSuspectedBot, createdAt])
+  @@index([eventType, isSuspectedBot, isNewVisitor, createdAt], map: "analytics_events_audience_idx")
   @@map("analytics_events")
 }
 
