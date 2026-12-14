@@ -42,6 +42,8 @@ type LeaderboardVideoLinkProps = {
   isHidePending?: boolean;
   onFlagVideo?: (track: LeaderboardVideoLinkProps["track"]) => void;
   isFlagPending?: boolean;
+  /** Optional "why this was picked" line, e.g. "Because you like Doom Metal". */
+  reason?: string;
 };
 
 const TOP100_WARM_WINDOW_MS = 12_000;
@@ -91,6 +93,7 @@ export function LeaderboardVideoLink({
   isHidePending = false,
   onFlagVideo,
   isFlagPending = false,
+  reason,
 }: LeaderboardVideoLinkProps) {
   const isNewRow = rowVariant === "new";
   const pathname = usePathname();
@@ -448,6 +451,9 @@ export function LeaderboardVideoLink({
         ) : null}
       </div>
       <div className="leaderboardMeta">
+        {reason ? (
+          <p className="leaderboardRecommendationReason">{reason}</p>
+        ) : null}
         {showCategoryLabel ? (
           <p className="leaderboardVideoCategory"><VideoGenreLink genre={categoryLabel} stopPropagation className="leaderboardCategoryLink" /></p>
         ) : null}

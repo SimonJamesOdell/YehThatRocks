@@ -846,6 +846,17 @@
   color: #ffb6aa;
 }
 
+.leaderboardRecommendationReason {
+  margin: 0 0 6px;
+  font-family: var(--font-body), sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: #ffb6aa;
+}
+
 .trackCard p.leaderboardVideoCategory {
   color: #ffb6aa;
 }

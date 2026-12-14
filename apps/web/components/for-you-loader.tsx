@@ -16,6 +16,8 @@ type ForYouPayload = {
   tasteGenres?: string[];
 };
 
+type ForYouTrack = VideoRecord & { reason?: string };
+
 const FOR_YOU_LIMIT = 40;
 const FOR_YOU_FIRST_LOAD_TIMEOUT_MS = 6_500;
 
@@ -30,7 +32,7 @@ export function ForYouLoader({
   const activeVideoId = searchParams.get("v");
   const hiddenVideoIdSet = useMemo(() => new Set(hiddenVideoIds), [hiddenVideoIds]);
 
-  const [videos, setVideos] = useState<VideoRecord[]>([]);
+  const [videos, setVideos] = useState<ForYouTrack[]>([]);
   const [tasteGenres, setTasteGenres] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function ForYouLoader({
       }
 
       const recommendations = Array.isArray(result.data.recommendations)
-        ? filterHiddenVideos(result.data.recommendations, hiddenVideoIdSet)
+        ? filterHiddenVideos(result.data.recommendations, hiddenVideoIdSet) as ForYouTrack[]
         : [];
 
       setVideos(recommendations);
@@ -108,6 +110,7 @@ export function ForYouLoader({
                 index={index}
                 isAuthenticated={isAuthenticated}
                 isActive={track.id === activeVideoId}
+                reason={track.reason}
               />
             ))}
           </div>
