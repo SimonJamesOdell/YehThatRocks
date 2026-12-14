@@ -21,6 +21,7 @@ Last updated: 2026-10-13
 
 - `AUDIT_REMEDIATION_ROADMAP.md` — section 3 "Remaining follow-ups" is the origin of the open items below.
 - `CATALOG_AVAILABILITY_ROADMAP.md` — complete (A1–A7 shipped); no open work.
+- `USER_FACING_ROADMAP.md` — user-facing "wow" improvements (T1–T3); separate track from audit/security.
 
 ---
 

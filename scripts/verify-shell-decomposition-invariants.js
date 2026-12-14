@@ -146,6 +146,22 @@ function main() {
     failures.push(`shell-dynamic-core.tsx is still too large (${lineCount} lines); target is under 4400 after decomposition`);
   }
 
+  // ── Ambient backdrop (T1-1) ─────────────────────────────────────────────
+  const ambientBackdropSource = readFileStrict(
+    path.join(ROOT, "apps/web/components/ambient-backdrop.tsx"),
+    ROOT,
+  );
+  const shellCssSource = readFileStrict(
+    path.join(ROOT, "apps/web/app/styles/shell.css"),
+    ROOT,
+  );
+
+  assertContains(ambientBackdropSource, "export function AmbientBackdrop(", "AmbientBackdrop is exported", failures);
+  assertContains(ambientBackdropSource, "buildYouTubeThumbnailUrl", "AmbientBackdrop derives the thumbnail from the video id", failures);
+  assertContains(shellDynamicSource, "<AmbientBackdrop", "Shell renders the ambient thumbnail backdrop", failures);
+  assertContains(shellCssSource, ".ambientBackdrop {", "Shell CSS defines the ambient backdrop container", failures);
+  assertContains(shellCssSource, ".ambientBackdropLayer {", "Shell CSS defines the ambient backdrop layer", failures);
+
   // Summary
   finishInvariantCheck({
     failures,

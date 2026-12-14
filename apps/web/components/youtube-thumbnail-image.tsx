@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BoundedMap } from "@/lib/bounded-map";
 
 import { isLikelyUnavailableThumbnailDimensions } from "@/lib/youtube-thumbnail-health";
+import { buildYouTubeThumbnailUrl } from "@/lib/video-thumbnail-url";
 
 type YouTubeThumbnailImageProps = {
   videoId: string;
@@ -29,14 +30,10 @@ const THUMBNAIL_CACHE_MAX = 500;
 const thumbnailHealthCache = new BoundedMap<string, ThumbState>(THUMBNAIL_CACHE_MAX);
 const unavailableReportSent = new BoundedMap<string, boolean>(THUMBNAIL_CACHE_MAX);
 
-function buildThumbUrl(videoId: string, format: "mqdefault" | "hqdefault") {
-  return `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/${format}.jpg`;
-}
-
 // Always probe with hqdefault — it reliably returns 404 for unavailable videos.
 // mqdefault returns a generic placeholder (200 OK) regardless of availability.
 function buildProbeUrl(videoId: string) {
-  return buildThumbUrl(videoId, "hqdefault");
+  return buildYouTubeThumbnailUrl(videoId, "hqdefault");
 }
 
 function reportUnavailable(videoId: string, reason: string) {
@@ -75,7 +72,7 @@ export function YouTubeThumbnailImage({
   reportReason = "thumbnail-load-error",
   shouldReportUnavailable = true,
 }: YouTubeThumbnailImageProps) {
-  const src = useMemo(() => buildThumbUrl(videoId, format), [videoId, format]);
+  const src = useMemo(() => buildYouTubeThumbnailUrl(videoId, format), [videoId, format]);
   const probeUrl = useMemo(() => buildProbeUrl(videoId), [videoId]);
   const [thumbState, setThumbState] = useState<{ videoId: string; state: ThumbState }>(() => ({
     videoId,

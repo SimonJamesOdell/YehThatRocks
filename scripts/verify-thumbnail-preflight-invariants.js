@@ -29,7 +29,7 @@ function main() {
   const categoryErrorBoundarySource = readFileStrict(files.categoryErrorBoundary, ROOT);
 
   // Thumbnail pre-flight contract invariants.
-  assertContains(thumbnailComponentSource, 'return buildThumbUrl(videoId, "hqdefault");', "Thumbnail probe uses hqdefault rather than low-res variants", failures);
+  assertContains(thumbnailComponentSource, 'return buildYouTubeThumbnailUrl(videoId, "hqdefault");', "Thumbnail probe uses hqdefault rather than low-res variants", failures);
   assertContains(thumbnailComponentSource, "isLikelyUnavailableThumbnailDimensions(", "Thumbnail probe delegates tiny-placeholder classification to shared health utility", failures);
   assertContains(thumbnailComponentSource, 'thumbnailHealthCache.set(videoId, "broken");', "Thumbnail component writes broken state to cache", failures);
   assertContains(thumbnailComponentSource, "const brokenMarkerRef = useRef<HTMLSpanElement | null>(null);", "Thumbnail component keeps a fallback marker for broken-state card hiding", failures);

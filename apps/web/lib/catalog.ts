@@ -111,6 +111,7 @@ export const chatMessages = [
 export const navItems = [
   { href: "/", label: "Home" },
   { href: "/new", label: "New" },
+  { href: "/for-you", label: "For You" },
   { href: "/categories", label: "Categories" },
   { href: "/artists", label: "Artists" },
   { href: "/top100", label: "Top 100" },

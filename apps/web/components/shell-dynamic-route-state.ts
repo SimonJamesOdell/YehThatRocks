@@ -76,6 +76,7 @@ export function deriveShellOverlayRouteState({
     || (isArtistsRoute && previousWasArtistsRoute);
   const isPlayerWidthOverlayRoute =
     pathname === "/new"
+    || pathname === "/for-you"
     || pathname === "/top100"
     || pathname === "/history"
     || pathname === "/search";
