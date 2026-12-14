@@ -81,7 +81,7 @@ overlay pulse (`player-experience-core.tsx`), desktop intro logo animation.
 |----|------|-----------|-----------|--------|--------|------------|
 | T1-1 | Dynamic ambient backdrop | Feed now-playing thumbnail into a full-bleed, blurred, darkened layer that crossfades on track change. Highest "site is alive" win per line of code; already spec'd. | `videoId` via `lib/video-thumbnail-url.ts`; `.backdrop` in `shell-dynamic-core.tsx` | S | done | — |
 | T1-2 | `next/image` for thumbnails | Replace raw `<img>` (magazine cover + grid) with `next/image`. Kills layout shift, faster thumbs. `i.ytimg.com` already whitelisted. | `RELEASE_ROADMAP.md` #7 | S | not-started | — |
-| T1-3 | "Listening now" timestamp share | One-click "copy link at this timestamp" next to the existing now-playing pulse. Free virality via existing OG cards. | now-playing overlay in `player-experience-core.tsx`; OG in `app/(shell)/page.tsx` | S | not-started | — |
+| T1-3 | "Listening now" timestamp share | One-click "copy link at this timestamp" in the share modal. Free virality via existing OG cards. Requires the player to honor a `t=<seconds>` start-time param (it currently only resumes from watch history — no URL start-time support). | share modal (`player-share-modal.tsx`, `player-experience-core.tsx`); player load/seek flow | M | not-started | — |
 
 > **T1-1 shipped (2026-12-14).** `components/ambient-backdrop.tsx` (two-slot crossfade),
 > wired into `shell-dynamic-core.tsx` below the existing `.backdrop` gradient. Desktop
