@@ -5,20 +5,27 @@
  * inflating "unique visitors" by firing a handful of analytics events per
  * visitor and per IP, using spoofed-but-plausible browser User-Agents. The
  * reliable signal is behavioural, so this module builds the UPDATE that sets
- * `analytics_events.is_suspected_bot` from four signatures:
+ * `analytics_events.is_suspected_bot` from five signatures:
  *
  *   (1) one-shot    — anonymous, low-activity visitor on an IP that itself
  *                     produced only a handful of events inside a short burst
  *                     (the original classifier).
- *   (2) proxy-pool  — one IP shared by >=3 distinct anonymous visitors, none of
+ *   (2) proxy-pool  — one IP shared by >=2 distinct anonymous visitors, none of
  *                     which produces more than a few events (residential-proxy
- *                     rotation signature observed since 2026-10-26).
+ *                     rotation signature observed since 2026-10-26; the botnet
+ *                     retuned to 2 visitors/IP to slip under the old >=3
+ *                     threshold on 2026-12-13).
  *   (3) video-only  — anonymous visitor firing video_view events with zero
  *                     page_view events (a catalog walker hitting the API
  *                     directly; real viewers always load a page first).
  *   (4) headerless  — events with no resolvable IP and no User-Agent (a
  *                     direct-to-origin / stripped-header flood; see the
  *                     2026-10-25 spike).
+ *   (5) headless-UA — anonymous, low-activity visitor whose events carry the
+ *                     headless-Chrome Linux fingerprint ("X11; Linux x86_64 …
+ *                     Chrome/…"). Real desktop Linux Chrome is a rounding error
+ *                     on this site; the botnet has used this exact UA across
+ *                     every retune.
  *
  * The maintenance job recomputes the flag over a rolling window every run, so
  * a real visitor whose IP later accumulates authenticated or higher-volume
@@ -35,12 +42,17 @@ export const BOT_CLASSIFY_WINDOW_DAYS = 7;
 export const BOT_ONE_SHOT_MAX_EVENTS = 5;
 export const BOT_ONE_SHOT_MAX_SPAN_MINUTES = 60;
 
-// (2) proxy-pool
-export const BOT_PROXY_IP_MIN_VISITORS = 3;
+// (2) proxy-pool — lowered from 3 after the botnet retuned to 2 visitors/IP
+//     to evade the old threshold (2026-12-13).
+export const BOT_PROXY_IP_MIN_VISITORS = 2;
 export const BOT_PROXY_IP_MAX_EVENTS_PER_VISITOR = 5;
 
 // (3) video-only walker
 export const BOT_VIDEO_ONLY_MIN_VIDEO_VIEWS = 3;
+
+// (5) headless-UA — cap on events per visitor so the fingerprint only flags
+//     low-activity anonymous clients (real power-browsers graduate out).
+export const BOT_HEADLESS_UA_MAX_EVENTS = 5;
 
 function toWindowDays(value) {
   const n = Math.trunc(Number(value));
@@ -141,6 +153,17 @@ export function buildBotClassificationSql(windowDays) {
           AND ip_hash IS NULL
           AND user_agent IS NULL
         GROUP BY visitor_id
+
+        UNION
+
+        -- (5) headless-Chrome Linux fingerprint
+        SELECT visitor_id
+        FROM analytics_events
+        WHERE created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ${window} DAY)
+          AND user_agent LIKE '%X11; Linux x86_64%AppleWebKit/537.36%Chrome/%'
+        GROUP BY visitor_id
+        HAVING SUM(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END) = 0
+           AND COUNT(*) <= ${BOT_HEADLESS_UA_MAX_EVENTS}
       ) bot_visitors
     ) bots ON bots.visitor_id = e.visitor_id
     SET e.is_suspected_bot = (bots.visitor_id IS NOT NULL)
