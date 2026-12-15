@@ -25,6 +25,17 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 900ms ease;
+}
+
+/* Keep the standard gradient visible while the desktop intro plays, then fade
+   the thumbnail backdrop in once the intro reaches its reveal phase (i.e. the
+   player is opening). On mobile / reduced-motion the intro is skipped, so no
+   intro classes are applied and the thumbnail stays visible immediately. */
+.shell.shellDesktopIntroPreload .ambientBackdrop,
+.shell.shellDesktopIntroActive:not(.shellDesktopIntroRevealing) .ambientBackdrop {
+  opacity: 0;
 }
 
 .ambientBackdropLayer {
