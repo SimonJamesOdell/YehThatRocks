@@ -573,6 +573,7 @@ function ShellDynamicInner({
       && pathname !== "/favourites"
       && pathname !== "/history"
       && pathname !== "/for-you"
+      && pathname !== "/trending"
       && pathname !== "/account"
       && (pathname !== "/artists" && !pathname.startsWith("/artists/") && !pathname.startsWith("/artist/"))
       && (pathname !== "/categories" && !pathname.startsWith("/categories/"))
