@@ -26,7 +26,17 @@ export function AmbientBackdrop({ videoId, visible = true }: AmbientBackdropProp
   const [slots, setSlots] = useState<[string, string]>([videoId, ""]);
   const [activeIndex, setActiveIndex] = useState<0 | 1>(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  // Reveal state always starts false on BOTH server and client, so the first
+  // render can never produce a hydration mismatch regardless of the shell's
+  // intro state. After mount it follows the `visible` prop: on the home page
+  // the intro keeps it hidden and the fade-in fires once the intro completes;
+  // on other routes it reveals immediately after hydration.
+  const [revealed, setRevealed] = useState(false);
   const lastVideoIdRef = useRef(videoId);
+
+  useLayoutEffect(() => {
+    setRevealed(visible !== false);
+  }, [visible]);
 
   useLayoutEffect(() => {
     if (lastVideoIdRef.current === videoId) {
@@ -51,7 +61,7 @@ export function AmbientBackdrop({ videoId, visible = true }: AmbientBackdropProp
   return (
     <div
       className={`ambientBackdrop${isPlaying ? " ambientBackdropPlaying" : ""}`}
-      style={{ opacity: visible ? 1 : 0 }}
+      style={{ opacity: revealed ? 1 : 0 }}
       aria-hidden="true"
     >
       {([0, 1] as const).map((index) => {
