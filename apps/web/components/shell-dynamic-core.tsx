@@ -2598,7 +2598,7 @@ function ShellDynamicInner({
     <OverlayScrollContainerProvider overlayScrollContainerRef={favouritesBlindInnerRef}>
       <ArtistsLetterProvider initialLetter={activeArtistLetter} v={activeVideoId} resume={resumeParam}>
       <main className={shellClassName} style={shellStyle}>
-      <AmbientBackdrop videoId={currentVideo.id} />
+      <AmbientBackdrop videoId={currentVideo.id} visible={!shouldRenderDesktopIntro} />
       <div className="backdrop" />
       {shouldRenderDesktopIntro ? (
         <DesktopIntroOverlay isLogoReady={isDesktopIntroLogoReady} logoSrc={DESKTOP_INTRO_LOGO_SRC} />

@@ -7,6 +7,8 @@ import { buildYouTubeThumbnailUrl } from "@/lib/video-thumbnail-url";
 
 type AmbientBackdropProps = {
   videoId: string;
+  /** Hide the backdrop (e.g. while the desktop intro plays). Defaults to visible. */
+  visible?: boolean;
 };
 
 /**
@@ -20,7 +22,7 @@ type AmbientBackdropProps = {
  * accessibility tree; the existing `.backdrop` gradient sits above it to provide
  * darkening and the brand's red glow.
  */
-export function AmbientBackdrop({ videoId }: AmbientBackdropProps) {
+export function AmbientBackdrop({ videoId, visible = true }: AmbientBackdropProps) {
   const [slots, setSlots] = useState<[string, string]>([videoId, ""]);
   const [activeIndex, setActiveIndex] = useState<0 | 1>(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -47,7 +49,11 @@ export function AmbientBackdrop({ videoId }: AmbientBackdropProps) {
   }, []);
 
   return (
-    <div className={`ambientBackdrop${isPlaying ? " ambientBackdropPlaying" : ""}`} aria-hidden="true">
+    <div
+      className={`ambientBackdrop${isPlaying ? " ambientBackdropPlaying" : ""}`}
+      style={{ opacity: visible ? 1 : 0 }}
+      aria-hidden="true"
+    >
       {([0, 1] as const).map((index) => {
         const slotVideoId = slots[index];
         const url = slotVideoId ? buildYouTubeThumbnailUrl(slotVideoId, "hqdefault") : null;
