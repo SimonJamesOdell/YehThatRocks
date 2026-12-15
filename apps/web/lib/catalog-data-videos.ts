@@ -1910,7 +1910,7 @@ export async function updateFavourite(
 
     if (action === "add") {
       await prisma.favourite.createMany({
-        data: [{ userid: userId, videoId: normalizedVideoId }],
+        data: [{ userid: userId, videoId: normalizedVideoId, createdAt: new Date(), updatedAt: new Date() }],
         skipDuplicates: true,
       });
     } else {

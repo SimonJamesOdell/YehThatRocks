@@ -84,13 +84,24 @@ export function TrendingLoader({
       <p className="rightRailStatus">Most favourited in the last 7 days.</p>
 
       {videos.length === 0 ? (
-        <RouteLoaderContractRow
-          className="artistLoadingCenter"
-          isLoading={isLoading}
-          loadingLabel="Loading trending..."
-          error={error ?? (!isLoading ? "Unable to load trending right now." : null)}
-          onRetry={!isLoading ? () => setRetryNonce((value) => value + 1) : null}
-        />
+        isLoading ? (
+          <RouteLoaderContractRow
+            className="artistLoadingCenter"
+            isLoading={isLoading}
+            loadingLabel="Loading trending..."
+            error={null}
+            onRetry={null}
+          />
+        ) : error ? (
+          <RouteLoaderContractRow
+            className="artistLoadingCenter"
+            isLoading={false}
+            error={error}
+            onRetry={() => setRetryNonce((value) => value + 1)}
+          />
+        ) : (
+          <p className="rightRailStatus">No favourites yet this week — check back soon.</p>
+        )
       ) : (
         <>
           <div className="trackStack spanTwoColumns">
