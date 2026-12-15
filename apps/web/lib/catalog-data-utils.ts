@@ -12,6 +12,7 @@ import {
   normalizeParsedString,
   normalizePossiblyMojibakeText,
 } from "@/lib/catalog-metadata-utils";
+import { buildYouTubeThumbnailUrl } from "@/lib/video-thumbnail-url";
 
 export { buildNormalizedVideoTitleFromMetadata };
 
@@ -232,7 +233,7 @@ export function escapeSqlIdentifier(identifier: string) {
 }
 
 export function getYouTubeThumbnailUrl(videoId: string) {
-  return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+  return buildYouTubeThumbnailUrl(videoId, "hqdefault");
 }
 
 export function dedupeRankedRows(rows: RankedVideoRow[]) {

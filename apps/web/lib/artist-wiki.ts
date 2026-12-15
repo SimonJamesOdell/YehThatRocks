@@ -6,6 +6,7 @@ import { llmChatCompletion } from "@/lib/llm-client";
 import { slugifyArtistName } from "@/lib/artist-routing";
 import { getMusicBrainzArtistData } from "@/lib/musicbrainz";
 import { parseJsonOrNull } from "@/lib/parse-json";
+import { buildYouTubeThumbnailUrl } from "@/lib/video-thumbnail-url";
 
 const WIKI_CACHE_VERSION = 4;
 const WIKI_CACHE_DIR = path.join(process.cwd(), ".cache", "artist-wiki");
@@ -94,7 +95,7 @@ function normalizeImageUrl(value: unknown) {
 }
 
 function buildYouTubeThumbnail(videoId: string) {
-  return `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`;
+  return buildYouTubeThumbnailUrl(videoId, "hqdefault");
 }
 
 function isPlausibleArtistName(value: string) {
