@@ -96,7 +96,7 @@ overlay pulse (`player-experience-core.tsx`), desktop intro logo animation.
 |----|------|-----------|-----------|--------|--------|------------|
 | T2-1 | Taste profile (elevate existing preference) | Promote the already-persisted genre preference into a first-class, visible, editable "taste" surface — distinct from autoplay settings, with a clearer signup flow. | `player-preference-data.ts`, `genre-preference-store.ts`, `autoplay-settings-editor.tsx` | M | not-started | — |
 | T2-2 | Personalized "For You" rail | Rank videos from watch history + favourites + genre prefs with a one-line reason ("because you like X"). Deterministic ranking first; optional DeepSeek explanation later. The single biggest perception shift. | `player-preference-data.ts`, `WatchHistory`, `Favourite`; `lib/recommendation-ranking.ts` | M | done | T2-1 (partial) |
-| T2-3 | Artist page elevation | Wrap AI wiki bios into a destination: "essential tracks" auto-playlist, similar-artists strip, clickable genre chips, discography list. Compounds SEO + first impression across 139k pages. | `artist-wiki.ts`, `artist-routing.ts`, `ArtistStat` | M | not-started | — |
+| T2-3 | Artist page elevation | Wrap AI wiki bios into a destination: "essential tracks" auto-playlist, similar-artists strip, clickable genre chips, discography list. Compounds SEO + first impression across 139k pages. | `artist-wiki.ts`, `artist-routing.ts`, `ArtistStat` | M | in-progress | — |
 
 > **T2-2 shipped v1 (2026-12-14).** Deterministic engine (`lib/recommendation-ranking.ts`,
 > 9 tests), data layer (`lib/recommendations.ts`, 3 tests), API
@@ -105,6 +105,11 @@ overlay pulse (`player-experience-core.tsx`), desktop intro logo animation.
 > favourite genres (inferred); excludes already-favourited/hidden/seen. Follow-ups:
 > surface the per-item `reason` in the cards, add a genre-card onboarding flow (T2-1),
 > and optionally a DeepSeek explanation layer.
+
+> **T2-3 first slice shipped (2026-12-15).** The artist page now surfaces a clickable
+> genre chip (via `VideoGenreLink`) plus "Similar artists" and "Artist wiki" links,
+> making it a hub that links to its own wiki and similar-artists routes. Remaining:
+> "essential tracks" auto-playlist and a discography list.
 
 ## 6. Tier 3 — bigger bets
 

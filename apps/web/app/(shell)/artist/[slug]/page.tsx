@@ -178,6 +178,7 @@ export default async function ArtistPage({ params, searchParams }: ArtistPagePro
       <ArtistVideosGridClient
         artistName={artist.name}
         artistSlug={slug}
+        artistGenre={artist.genre ?? undefined}
         artistsHref={artistsHref}
         initialVideos={orderedArtistVideos}
         seenVideoIds={Array.from(seenVideoIds)}

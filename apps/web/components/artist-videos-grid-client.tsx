@@ -12,6 +12,7 @@ import { AdminArtistDiscoveryButton } from "@/components/admin-artist-discovery-
 import { CloseLink } from "@/components/close-link";
 import { HideVideoConfirmModal } from "@/components/hide-video-confirm-modal";
 import { OverlayHeader } from "@/components/overlay-header";
+import { VideoGenreLink } from "@/components/video-genre-link";
 import { useSeenTogglePreference } from "@/hooks/use-seen-toggle-preference";
 import type { VideoRecord } from "@/lib/catalog";
 import { EVENT_NAMES, dispatchAppEvent } from "@/lib/events-contract";
@@ -27,6 +28,7 @@ type ArtistVideosGridClientProps = {
   seenVideoIds: string[];
   isAuthenticated: boolean;
   isAdmin: boolean;
+  artistGenre?: string | null;
 };
 
 export function ArtistVideosGridClient({
@@ -37,6 +39,7 @@ export function ArtistVideosGridClient({
   seenVideoIds,
   isAuthenticated,
   isAdmin,
+  artistGenre,
 }: ArtistVideosGridClientProps) {
   const searchParams = useLiveSearchParams();
   const [videos, setVideos] = useState<VideoRecord[]>(initialVideos);
@@ -218,6 +221,18 @@ export function ArtistVideosGridClient({
           <CloseLink />
         )}
       </OverlayHeader>
+
+      <div className="artistPageMetaBar">
+        {artistGenre && artistGenre.trim().length > 0 ? (
+          <VideoGenreLink genre={artistGenre} className="artistPageGenreChip" />
+        ) : null}
+        <Link href={`/artist/${artistSlug}/similar`} className="artistPageMetaLink">
+          Similar artists
+        </Link>
+        <Link href={`/artist/${artistSlug}/wiki`} className="artistPageMetaLink">
+          Artist wiki
+        </Link>
+      </div>
 
       <div className="categoryVideoGrid artistVideoGrid">
         {visibleVideos.map((video) => (
