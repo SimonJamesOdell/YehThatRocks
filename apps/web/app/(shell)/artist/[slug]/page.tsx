@@ -120,6 +120,13 @@ export default async function ArtistPage({ params, searchParams }: ArtistPagePro
     .filter((video: ArtistVideoRow) => !seenVideoIds.has(video.id))
     .concat(artistVideos.filter((video: ArtistVideoRow) => seenVideoIds.has(video.id)));
 
+  // "Essential tracks" — the artist's most-favourited videos, surfaced above the grid.
+  const essentialTracks = artistVideos
+    .filter((video) => Number(video.favourited) > 0)
+    .slice()
+    .sort((a, b) => Number(b.favourited) - Number(a.favourited))
+    .slice(0, 5);
+
   // ── Schema.org structured data ──────────────────────────────────────────
   const musicGroupJsonLd = buildMusicGroup({
     artistName: artist.name,
@@ -181,6 +188,7 @@ export default async function ArtistPage({ params, searchParams }: ArtistPagePro
         artistGenre={artist.genre ?? undefined}
         artistsHref={artistsHref}
         initialVideos={orderedArtistVideos}
+        essentialTracks={essentialTracks}
         seenVideoIds={Array.from(seenVideoIds)}
         isAuthenticated={isAuthenticated}
         isAdmin={isAdmin}

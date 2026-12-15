@@ -11,6 +11,7 @@ import { ArtistAdminMetadataEditor } from "@/components/artist-admin-metadata-ed
 import { AdminArtistDiscoveryButton } from "@/components/admin-artist-discovery-button";
 import { CloseLink } from "@/components/close-link";
 import { HideVideoConfirmModal } from "@/components/hide-video-confirm-modal";
+import { LeaderboardVideoLink } from "@/components/leaderboard-video-link";
 import { OverlayHeader } from "@/components/overlay-header";
 import { VideoGenreLink } from "@/components/video-genre-link";
 import { useSeenTogglePreference } from "@/hooks/use-seen-toggle-preference";
@@ -29,6 +30,7 @@ type ArtistVideosGridClientProps = {
   isAuthenticated: boolean;
   isAdmin: boolean;
   artistGenre?: string | null;
+  essentialTracks?: VideoRecord[];
 };
 
 export function ArtistVideosGridClient({
@@ -40,6 +42,7 @@ export function ArtistVideosGridClient({
   isAuthenticated,
   isAdmin,
   artistGenre,
+  essentialTracks = [],
 }: ArtistVideosGridClientProps) {
   const searchParams = useLiveSearchParams();
   const [videos, setVideos] = useState<VideoRecord[]>(initialVideos);
@@ -233,6 +236,24 @@ export function ArtistVideosGridClient({
           Artist wiki
         </Link>
       </div>
+
+      {essentialTracks.length > 0 ? (
+        <section className="artistEssentialSection" aria-label="Essential tracks">
+          <h2 className="artistEssentialHeading">Essential tracks</h2>
+          <div className="trackStack spanTwoColumns">
+            {essentialTracks.map((track, index) => (
+              <LeaderboardVideoLink
+                key={track.id}
+                track={track}
+                index={index}
+                isAuthenticated={isAuthenticated}
+                isSeen={seenVideoIdSet.has(track.id)}
+                isActive={track.id === videoId}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="categoryVideoGrid artistVideoGrid">
         {visibleVideos.map((video) => (
