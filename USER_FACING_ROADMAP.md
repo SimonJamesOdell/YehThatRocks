@@ -94,7 +94,7 @@ overlay pulse (`player-experience-core.tsx`), desktop intro logo animation.
 
 | ID | Item | What & why | Builds on | Effort | Status | Depends on |
 |----|------|-----------|-----------|--------|--------|------------|
-| T2-1 | Taste profile (elevate existing preference) | Promote the already-persisted genre preference into a first-class, visible, editable "taste" surface — distinct from autoplay settings, with a clearer signup flow. | `player-preference-data.ts`, `genre-preference-store.ts`, `autoplay-settings-editor.tsx` | M | not-started | — |
+| T2-1 | Taste profile (elevate existing preference) | Promote the already-persisted genre preference into a first-class, visible, editable "taste" surface — distinct from autoplay settings, with a clearer signup flow. | `player-preference-data.ts`, `genre-preference-store.ts`, `taste-editor.tsx` | M | done | — |
 | T2-2 | Personalized "For You" rail | Rank videos from watch history + favourites + genre prefs with a one-line reason ("because you like X"). Deterministic ranking first; optional DeepSeek explanation later. The single biggest perception shift. | `player-preference-data.ts`, `WatchHistory`, `Favourite`; `lib/recommendation-ranking.ts` | M | done | T2-1 (partial) |
 | T2-3 | Artist page elevation | Wrap AI wiki bios into a destination: "essential tracks" auto-playlist, similar-artists strip, clickable genre chips, discography list. Compounds SEO + first impression across 139k pages. | `artist-wiki.ts`, `artist-routing.ts`, `ArtistStat` | M | done | — |
 
@@ -111,6 +111,11 @@ overlay pulse (`player-experience-core.tsx`), desktop intro logo animation.
 > "Essential tracks" strip (the artist's top 5 most-favourited videos via
 > `LeaderboardVideoLink`). Discography list deferred — the schema has no release-date or
 > album data to drive it.
+
+> **T2-1 shipped (2026-12-15).** Inline "Tune your taste" editor on `/for-you`
+> (`components/taste-editor.tsx`) — pick genres and recommendations re-rank on save.
+> Persists via `autoplayGenreFilters` (server, authed) or localStorage (guests);
+> covered by `taste-editor.test.tsx`. Remaining follow-up: a clearer genre-card signup flow.
 
 ## 6. Tier 3 — bigger bets
 

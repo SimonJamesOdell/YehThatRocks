@@ -857,6 +857,67 @@
   color: #ffb6aa;
 }
 
+.forYouTasteRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
+}
+
+.tasteEditor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tasteEditorPanel {
+  flex-basis: 100%;
+  margin-top: 0.25rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.tasteEditorHint {
+  margin: 0 0 0.6rem;
+  color: #d3c1b8;
+  font-size: 0.85rem;
+}
+
+.tasteEditorGenreGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tasteEditorGenreChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e8dcd5;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.tasteEditorGenreChipSelected {
+  border-color: rgba(255, 182, 170, 0.5);
+  background: linear-gradient(180deg, rgba(138, 18, 20, 0.9), rgba(55, 6, 8, 0.92));
+  color: #ffe0d8;
+}
+
+.tasteEditorActions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
 .trackCard p.leaderboardVideoCategory {
   color: #ffb6aa;
 }
