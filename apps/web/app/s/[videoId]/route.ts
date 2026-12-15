@@ -66,6 +66,13 @@ export async function GET(
     secondaryImageUrl,
   } = shareMetadata;
 
+  // Forward a ?t=<seconds> start-time through the redirect so "copy link at
+  // current time" links seek to the right moment in the player.
+  const startTimeParam = request.nextUrl.searchParams.get("t")?.trim();
+  const effectivePlayUrl = startTimeParam && /^\d+$/.test(startTimeParam)
+    ? `${playUrl}&t=${startTimeParam}`
+    : playUrl;
+
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -113,10 +120,10 @@ export async function GET(
 </head>
 <body>
   <p>Opening video...</p>
-  <p><a href="${escapeHtml(playUrl)}">Continue to video</a></p>
+  <p><a href="${escapeHtml(effectivePlayUrl)}">Continue to video</a></p>
   <script>
     setTimeout(function() {
-      window.location.replace(${JSON.stringify(playUrl)});
+      window.location.replace(${JSON.stringify(effectivePlayUrl)});
     }, 120);
   </script>
 </body>

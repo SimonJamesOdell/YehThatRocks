@@ -13,6 +13,11 @@ interface PlayerShareModalProps {
   onClose: () => void;
   onCopy: () => void;
   onShareTargetOpen: (href: string) => void;
+  /** URL with a `t=<seconds>` start-time param for "copy link at current time". */
+  timestampUrl?: string;
+  timestampLabel?: string;
+  copiedAtTime?: boolean;
+  onCopyAtTime?: () => void;
 }
 
 export function PlayerShareModal({
@@ -22,6 +27,10 @@ export function PlayerShareModal({
   onClose,
   onCopy,
   onShareTargetOpen,
+  timestampUrl,
+  timestampLabel,
+  copiedAtTime = false,
+  onCopyAtTime,
 }: PlayerShareModalProps) {
   return (
     <div
@@ -77,6 +86,26 @@ export function PlayerShareModal({
             {copied ? "Copied!" : "Copy Link"}
           </button>
         </div>
+
+        {timestampUrl && onCopyAtTime ? (
+          <div className="shareModalUrlRow">
+            <label htmlFor="share-modal-url-at-time" className="shareUrlLabel">
+              Start at {timestampLabel ?? "current time"}
+            </label>
+            <input
+              id="share-modal-url-at-time"
+              type="text"
+              className="shareUrlInput"
+              readOnly
+              value={timestampUrl}
+              onFocus={(event) => event.currentTarget.select()}
+              onClick={(event) => event.currentTarget.select()}
+            />
+            <button type="button" onClick={onCopyAtTime}>
+              {copiedAtTime ? "Copied!" : "Copy Link"}
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

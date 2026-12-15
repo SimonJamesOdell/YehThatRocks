@@ -288,6 +288,7 @@ export function PlayerExperience({
     const [showShareMenu, setShowShareMenu] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
     const [shareModalCopied, setShareModalCopied] = useState(false);
+    const [shareModalCopiedAtTime, setShareModalCopiedAtTime] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isScrubbing, setIsScrubbing] = useState(false);
     const progressIntervalRef = useRef<number | null>(null);
@@ -792,6 +793,9 @@ export function PlayerExperience({
   const elapsedLabel = formatPlaybackTime(safeCurrentTime);
   const durationLabel = formatPlaybackTime(safeDuration);
   const shareUrl = buildCanonicalShareUrl(currentVideo.id);
+  const timestampShareSeconds = Math.floor(safeCurrentTime);
+  const timestampShareUrl = `${shareUrl}${shareUrl.includes("?") ? "&" : "?"}t=${timestampShareSeconds}`;
+  const timestampShareLabel = formatPlaybackTime(timestampShareSeconds);
   const rawDisplayTitle = localTitleOverride ?? currentVideo.title;
   const displayChannelTitle = localChannelTitleOverride ?? currentVideo.channelTitle;
   const currentVideoMetadata = currentVideo as VideoRecord & {
@@ -2641,6 +2645,22 @@ export function PlayerExperience({
               router.replace(`${pathname}?${params.toString()}`);
             }
 
+            // Shared "copy link at current time" links carry ?t=<seconds>. Seek to
+            // it on ready, then drop the param so refreshes start clean.
+            const rawStartTime = searchParams.get("t");
+            const parsedStartTime = rawStartTime ? Number.parseInt(rawStartTime, 10) : NaN;
+            if (Number.isFinite(parsedStartTime) && parsedStartTime > 0) {
+              const safeStartTime = Math.max(0, Math.min(parsedStartTime, event.target.getDuration() || 0));
+              if (safeStartTime > 0) {
+                event.target.seekTo(safeStartTime, true);
+                setCurrentTime(safeStartTime);
+              }
+
+              const startParams = new URLSearchParams(searchParams.toString());
+              startParams.delete("t");
+              router.replace(`${pathname}?${startParams.toString()}`);
+            }
+
             if (autoplaySuppressedVideoIdRef.current !== currentVideo.id
               && !suppressAutoplayAfterAuthLossRef.current) {
               const forceAutoAdvancePlayback = pendingAutoAdvanceVideoIdRef.current === currentVideo.id;
@@ -4046,6 +4066,20 @@ export function PlayerExperience({
     }, 1600);
   }
 
+  async function handleCopyShareUrlAtTimeForModal() {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(timestampShareUrl);
+    } else {
+      window.prompt("Copy this link", timestampShareUrl);
+    }
+
+    setShareModalCopiedAtTime(true);
+
+    window.setTimeout(() => {
+      setShareModalCopiedAtTime(false);
+    }, 1600);
+  }
+
   function handleDockClose() {
     setShowShareMenu(false);
     pauseActivePlayback();
@@ -4910,6 +4944,10 @@ export function PlayerExperience({
               onClose={() => setShowShareModal(false)}
               onCopy={handleCopyShareUrlForModal}
               onShareTargetOpen={handleShareTargetOpen}
+              timestampUrl={timestampShareUrl}
+              timestampLabel={timestampShareLabel}
+              copiedAtTime={shareModalCopiedAtTime}
+              onCopyAtTime={handleCopyShareUrlAtTimeForModal}
             />
           ) : null}
 

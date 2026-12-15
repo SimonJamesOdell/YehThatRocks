@@ -315,6 +315,8 @@ function main() {
   assertContains(playerExperienceSource, "ADMIN_SESSION_REVALIDATE_INTERVAL_MS", "Player uses the admin-session revalidation interval constant", failures);
   assertContains(playerExperienceSource, 'className="shareModalBackdrop"', "Player renders share modal backdrop", failures);
   assertContains(playerExperienceSource, 'buildCanonicalShareUrl(currentVideo.id)', "Player uses canonical short share URLs", failures);
+  assertContains(playerExperienceSource, 'searchParams.get("t")', "Player seeks to a ?t= start-time param on ready", failures);
+  assertContains(playerExperienceSource, "timestampUrl={timestampShareUrl}", "Player passes a timestamp share URL to the share modal", failures);
   assertContains(playerExperienceSource, '<ArtistWikiLink', "Player renders artist wiki links in player surfaces", failures);
   assertContains(playerExperienceSource, 'asButton', "Player uses button mode for footer artist wiki control", failures);
 
@@ -358,6 +360,7 @@ function main() {
   assertContains(sharePreviewRouteSource, 'getVideoForSharing(videoId)', "Share-preview API resolves lightweight share payloads", failures);
   assertContains(sharePreviewRouteSource, 'return NextResponse.json({', "Share-preview API returns JSON payload", failures);
   assertContains(shareHtmlRouteSource, 'const shareMetadata = await resolveShareMetadataForOrigin(rawVideoId, titleHint, siteOrigin);', "Short share route resolves host-aware metadata", failures);
+  assertContains(shareHtmlRouteSource, 'searchParams.get("t")', "Short share route forwards a ?t= start-time to the player redirect", failures);
   assertContains(shareHtmlRouteSource, '<meta property="og:title"', "Short share route emits Open Graph metadata", failures);
   assertContains(shareMetadataSource, 'export function buildCanonicalShareUrl(videoId: string, titleHint?: string, origin?: string)', "Share metadata exposes canonical short-link builder", failures);
   assertContains(shareMetadataSource, 'const base = `${siteOrigin}/s/${encodeURIComponent(videoId)}`;', "Canonical share URLs use /s/<videoId>", failures);

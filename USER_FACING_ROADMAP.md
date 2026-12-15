@@ -81,7 +81,7 @@ overlay pulse (`player-experience-core.tsx`), desktop intro logo animation.
 |----|------|-----------|-----------|--------|--------|------------|
 | T1-1 | Dynamic ambient backdrop | Feed now-playing thumbnail into a full-bleed, blurred, darkened layer that crossfades on track change. Highest "site is alive" win per line of code; already spec'd. | `videoId` via `lib/video-thumbnail-url.ts`; `.backdrop` in `shell-dynamic-core.tsx` | S | done | — |
 | T1-2 | Thumbnail consistency | Consolidate the three divergent YouTube thumbnail URL builders into one (`lib/video-thumbnail-url.ts`). `YouTubeThumbnailImage` already handles lazy-load + broken detection, so `next/image` adds no value for YouTube CDN thumbs. | `video-thumbnail-url.ts`, `youtube-thumbnail-image.tsx`, `catalog-data-utils.ts`, `artist-wiki.ts` | S | done | — |
-| T1-3 | "Listening now" timestamp share | One-click "copy link at this timestamp" in the share modal. Free virality via existing OG cards. Requires the player to honor a `t=<seconds>` start-time param (it currently only resumes from watch history — no URL start-time support). | share modal (`player-share-modal.tsx`, `player-experience-core.tsx`); player load/seek flow | M | not-started | — |
+| T1-3 | "Listening now" timestamp share | "Start at {time}" copy link in the share modal; the player seeks to `?t=<seconds>` on load and the short `/s/` route forwards it. Free virality via existing OG cards. | share modal (`player-share-modal.tsx`, `player-experience-core.tsx`); `app/s/[videoId]/route.ts`; player `onReady` seek | M | done | — |
 
 > **T1-1 shipped (2026-12-14).** `components/ambient-backdrop.tsx` (two-slot crossfade),
 > wired into `shell-dynamic-core.tsx` below the existing `.backdrop` gradient. Desktop
