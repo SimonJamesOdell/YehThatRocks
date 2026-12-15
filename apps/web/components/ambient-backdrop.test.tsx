@@ -1,8 +1,9 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { AmbientBackdrop } from "@/components/ambient-backdrop";
+import { EVENT_NAMES } from "@/lib/events-contract";
 import { buildYouTubeThumbnailUrl } from "@/lib/video-thumbnail-url";
 
 function getLayers(container: HTMLElement): HTMLElement[] {
@@ -54,5 +55,18 @@ describe("AmbientBackdrop", () => {
     const layers = getLayers(container);
     expect(layers).toHaveLength(2);
     expect(getActiveLayer(container).style.backgroundImage).toContain("AAAAAAAAAAA");
+  });
+
+  it("toggles the playing class when playback state changes", () => {
+    const { container } = render(<AmbientBackdrop videoId="AAAAAAAAAAA" />);
+    const backdrop = container.querySelector(".ambientBackdrop");
+    expect(backdrop).toBeTruthy();
+    expect(backdrop!.className).not.toContain("ambientBackdropPlaying");
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(EVENT_NAMES.PLAYBACK_STATE_CHANGED, { detail: { isPlaying: true } }));
+    });
+
+    expect(backdrop!.className).toContain("ambientBackdropPlaying");
   });
 });

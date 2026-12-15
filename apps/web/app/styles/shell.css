@@ -38,9 +38,29 @@
   will-change: opacity;
 }
 
+/* "Loud" identity — while playback is active, the backdrop gently breathes. */
+.ambientBackdropPlaying .ambientBackdropLayer {
+  animation: ambientBackdropBreathe 5s ease-in-out infinite;
+}
+
+@keyframes ambientBackdropBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.045);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ambientBackdropLayer {
     transition: none;
+  }
+
+  .ambientBackdropPlaying .ambientBackdropLayer {
+    animation: none;
   }
 }
 

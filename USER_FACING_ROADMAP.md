@@ -122,7 +122,7 @@ overlay pulse (`player-experience-core.tsx`), desktop intro logo animation.
 | ID | Item | What & why | Builds on | Effort | Status | Depends on |
 |----|------|-----------|-----------|--------|--------|------------|
 | T3-1 | Installable PWA + offline favourites | Make the `/m` experience installable with an offline queue. Cheapest "we have an app" story without building React Native. | `/m` route tree, `favicons/manifest.json` | L | not-started | T1-2 (image perf) |
-| T3-2 | "Loud" identity moment | Playback-state-reactive ambient effect (pulsing gradient / beat bars) leaning into the brand. True audio-reactive is hard cross-origin; a style-reactive pulse on play/volume gets most of the feel. | `.backdrop` (T1-1), `player-experience-core.tsx` | L | not-started | T1-1 |
+| T3-2 | "Loud" identity moment | Playback-state-reactive ambient effect (pulsing gradient / beat bars) leaning into the brand. True audio-reactive is hard cross-origin; a style-reactive pulse on play/volume gets most of the feel. | `.ambientBackdropPlaying` (T1-1), `player-experience-core.tsx`, `events-contract.ts` | L | done | T1-1 |
 | T3-3 | Community taste | Taste match % between users; weekly community charts. Turns passive listening into belonging; matches the "community-driven" positioning. | `Favourite`, `Top 100`, forum sections | L | not-started | T2-1 |
 
 ---

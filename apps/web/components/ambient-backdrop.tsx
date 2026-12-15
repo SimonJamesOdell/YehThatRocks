@@ -1,7 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { EVENT_NAMES, listenToAppEvent } from "@/lib/events-contract";
 import { buildYouTubeThumbnailUrl } from "@/lib/video-thumbnail-url";
 
 type AmbientBackdropProps = {
@@ -10,7 +11,8 @@ type AmbientBackdropProps = {
 
 /**
  * Full-bleed, blurred, darkened thumbnail backdrop that crossfades whenever the
- * now-playing video changes.
+ * now-playing video changes and gently "breathes" while playback is active
+ * (T1-1 + T3-2).
  *
  * Two fixed slots alternate: the incoming slot fades in while the outgoing slot
  * fades out. Keeping exactly two slots avoids animation/transition interplay and
@@ -21,6 +23,7 @@ type AmbientBackdropProps = {
 export function AmbientBackdrop({ videoId }: AmbientBackdropProps) {
   const [slots, setSlots] = useState<[string, string]>([videoId, ""]);
   const [activeIndex, setActiveIndex] = useState<0 | 1>(0);
+  const [isPlaying, setIsPlaying] = useState(false);
   const lastVideoIdRef = useRef(videoId);
 
   useLayoutEffect(() => {
@@ -37,8 +40,14 @@ export function AmbientBackdrop({ videoId }: AmbientBackdropProps) {
     setActiveIndex(nextIndex);
   }, [videoId, activeIndex]);
 
+  useEffect(() => {
+    return listenToAppEvent(EVENT_NAMES.PLAYBACK_STATE_CHANGED, ({ isPlaying }) => {
+      setIsPlaying(isPlaying);
+    });
+  }, []);
+
   return (
-    <div className="ambientBackdrop" aria-hidden="true">
+    <div className={`ambientBackdrop${isPlaying ? " ambientBackdropPlaying" : ""}`} aria-hidden="true">
       {([0, 1] as const).map((index) => {
         const slotVideoId = slots[index];
         const url = slotVideoId ? buildYouTubeThumbnailUrl(slotVideoId, "hqdefault") : null;

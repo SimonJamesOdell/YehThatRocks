@@ -2679,6 +2679,7 @@ export function PlayerExperience({
             });
             const playing = event.data === window.YT?.PlayerState.PLAYING;
             setIsPlaying(playing);
+            dispatchAppEvent(EVENT_NAMES.PLAYBACK_STATE_CHANGED, { isPlaying: playing });
 
             if (playerRef.current) {
               const latestTime = typeof playerRef.current.getCurrentTime === "function"

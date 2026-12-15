@@ -13,6 +13,7 @@ export const EVENT_NAMES = {
   TEMP_QUEUE_DEQUEUE: "ytr:temp-queue-dequeue",
   WATCH_HISTORY_UPDATED: "ytr:watch-history-updated",
   AUTOPLAY_SETTINGS_UPDATED: "ytr:autoplay-settings-updated",
+  PLAYBACK_STATE_CHANGED: "ytr:playback-state-changed",
 
   // Playlists
   PLAYLISTS_UPDATED: "ytr:playlists-updated",
@@ -68,6 +69,7 @@ export type EventPayloads = {
   [EVENT_NAMES.TEMP_QUEUE_DEQUEUE]: { videoId: string; reason?: QueueRemovalReason };
   [EVENT_NAMES.WATCH_HISTORY_UPDATED]: { videoId: string };
   [EVENT_NAMES.AUTOPLAY_SETTINGS_UPDATED]: null;
+  [EVENT_NAMES.PLAYBACK_STATE_CHANGED]: { isPlaying: boolean };
   [EVENT_NAMES.PLAYLISTS_UPDATED]: null;
   [EVENT_NAMES.PLAYLIST_CHOOSER_STATE]: { isOpen: boolean };
   [EVENT_NAMES.PLAYLIST_RAIL_SYNC]: {
