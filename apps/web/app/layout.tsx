@@ -71,6 +71,8 @@ export default function RootLayout({
         <link rel="preconnect" href="https://www.youtube.com" />
         <link rel="preconnect" href="https://www.youtube-nocookie.com" />
         <link rel="preconnect" href="https://i.ytimg.com" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta property="fb:app_id" content="1016139985071738" />
         {/* Honeypot signpost for HTML-page scrapers: a human never follows it.
             Any request to /bot-data-hint self-identifies as automated. */}

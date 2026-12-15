@@ -117,11 +117,16 @@ overlay pulse (`player-experience-core.tsx`), desktop intro logo animation.
 > Persists via `autoplayGenreFilters` (server, authed) or localStorage (guests);
 > covered by `taste-editor.test.tsx`. Remaining follow-up: a clearer genre-card signup flow.
 
+> **T3-1 installable shipped (2026-12-15).** `public/manifest.webmanifest` + app icons +
+> manifest/apple-touch-icon links in the root layout, so the app is installable. Offline
+> favourites (service worker) deferred — a service worker needs careful cache-invalidation
+> testing before it ships, so it's out of scope for a blind-fire change.
+
 ## 6. Tier 3 — bigger bets
 
 | ID | Item | What & why | Builds on | Effort | Status | Depends on |
 |----|------|-----------|-----------|--------|--------|------------|
-| T3-1 | Installable PWA + offline favourites | Make the `/m` experience installable with an offline queue. Cheapest "we have an app" story without building React Native. | `/m` route tree, `favicons/manifest.json` | L | not-started | T1-2 (image perf) |
+| T3-1 | Installable PWA + offline favourites | Make the `/m` experience installable with an offline queue. Cheapest "we have an app" story without building React Native. | `/m` route tree, `public/manifest.webmanifest`, `public/icons/` | L | in-progress | T1-2 (image perf) |
 | T3-2 | "Loud" identity moment | Playback-state-reactive ambient effect (pulsing gradient / beat bars) leaning into the brand. True audio-reactive is hard cross-origin; a style-reactive pulse on play/volume gets most of the feel. | `.ambientBackdropPlaying` (T1-1), `player-experience-core.tsx`, `events-contract.ts` | L | done | T1-1 |
 | T3-3 | Community taste | Taste match % between users; weekly community charts. Turns passive listening into belonging; matches the "community-driven" positioning. | `Favourite`, `Top 100`, forum sections | L | not-started | T2-1 |
 
