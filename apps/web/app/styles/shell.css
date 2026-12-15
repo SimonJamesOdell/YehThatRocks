@@ -29,12 +29,13 @@
   transition: opacity 900ms ease;
 }
 
-/* Keep the standard gradient visible while the desktop intro plays, then fade
-   the thumbnail backdrop in once the intro reaches its reveal phase (i.e. the
-   player is opening). On mobile / reduced-motion the intro is skipped, so no
-   intro classes are applied and the thumbnail stays visible immediately. */
+/* Keep the standard gradient visible while the desktop intro plays (including
+   the reveal phase — the player opening), then fade the thumbnail backdrop in
+   only once the intro is fully complete and the player is open. On mobile /
+   reduced-motion the intro is skipped, so no intro classes are applied and the
+   thumbnail stays visible immediately. */
 .shell.shellDesktopIntroPreload .ambientBackdrop,
-.shell.shellDesktopIntroActive:not(.shellDesktopIntroRevealing) .ambientBackdrop {
+.shell.shellDesktopIntroActive .ambientBackdrop {
   opacity: 0;
 }
 
