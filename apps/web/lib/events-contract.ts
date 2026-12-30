@@ -14,6 +14,7 @@ export const EVENT_NAMES = {
   WATCH_HISTORY_UPDATED: "ytr:watch-history-updated",
   AUTOPLAY_SETTINGS_UPDATED: "ytr:autoplay-settings-updated",
   PLAYBACK_STATE_CHANGED: "ytr:playback-state-changed",
+  PLAYBACK_TIME_UPDATED: "ytr:playback-time-updated",
 
   // Playlists
   PLAYLISTS_UPDATED: "ytr:playlists-updated",
@@ -70,6 +71,7 @@ export type EventPayloads = {
   [EVENT_NAMES.WATCH_HISTORY_UPDATED]: { videoId: string };
   [EVENT_NAMES.AUTOPLAY_SETTINGS_UPDATED]: null;
   [EVENT_NAMES.PLAYBACK_STATE_CHANGED]: { isPlaying: boolean };
+  [EVENT_NAMES.PLAYBACK_TIME_UPDATED]: { currentTime: number; duration: number };
   [EVENT_NAMES.PLAYLISTS_UPDATED]: null;
   [EVENT_NAMES.PLAYLIST_CHOOSER_STATE]: { isOpen: boolean };
   [EVENT_NAMES.PLAYLIST_RAIL_SYNC]: {

@@ -42,6 +42,29 @@
   will-change: opacity;
 }
 
+/* Playback-reactive plasma canvas — paints the dominant colours of the video
+   at the current playback position. Sits above the blurred thumbnail layers
+   and below the `.backdrop` gradient; invisible until the palette has loaded
+   and a frame has been drawn, so the thumbnail remains the fallback. */
+.ambientBackdropPlasma {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1400ms ease;
+  filter: blur(38px) brightness(0.62) saturate(1.25);
+  transform: scale(1.14);
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ambientBackdropPlasmaActive {
+  opacity: 1;
+}
+
 /* "Loud" identity — while playback is active, the backdrop gently breathes. */
 .ambientBackdropPlaying .ambientBackdropLayer {
   animation: ambientBackdropBreathe 5s ease-in-out infinite;
@@ -65,6 +88,10 @@
 
   .ambientBackdropPlaying .ambientBackdropLayer {
     animation: none;
+  }
+
+  .ambientBackdropPlasma {
+    display: none;
   }
 }
 

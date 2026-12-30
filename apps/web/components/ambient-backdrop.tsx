@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { EVENT_NAMES, listenToAppEvent } from "@/lib/events-contract";
 import { buildYouTubeThumbnailUrl } from "@/lib/video-thumbnail-url";
+import { AmbientPlasmaLayer } from "@/components/ambient-plasma-layer";
 
 type AmbientBackdropProps = {
   videoId: string;
@@ -79,6 +80,11 @@ export function AmbientBackdrop({ videoId, visible = true }: AmbientBackdropProp
           />
         );
       })}
+      <AmbientPlasmaLayer
+        videoId={videoId}
+        isPlaying={isPlaying}
+        visible={revealed}
+      />
     </div>
   );
 }

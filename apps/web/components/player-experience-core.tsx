@@ -61,6 +61,7 @@ import { useTopFallbackVideos } from "@/hooks/use-top-fallback-videos";
 import { getRandomWatchNextId } from "@/components/get-random-watch-next-id";
 import { useEndedChoiceFetching } from "@/hooks/use-ended-choice-fetching";
 import { executeEndOfVideoDecision } from "@/components/execute-end-of-video-decision";
+import { PlayerProgressScrubber } from "@/components/player-progress-scrubber";
 import {
   executeMuteToggleControl,
   executePlayPauseControl,
@@ -2773,6 +2774,7 @@ export function PlayerExperience({
                   setCurrentTime(liveTime);
                   setDuration(liveDuration);
                   persistResumeSnapshot(true, liveTime);
+                  dispatchAppEvent(EVENT_NAMES.PLAYBACK_TIME_UPDATED, { currentTime: liveTime, duration: liveDuration });
 
                   const previousTime = playbackStallLastTimeRef.current;
                   const previousObservedAt = playbackStallLastObservedAtRef.current;
@@ -4150,14 +4152,15 @@ export function PlayerExperience({
         });
       }
 
-      function handleSeek(e: ChangeEvent<HTMLInputElement>) {
+      function handleSeekSeconds(seconds: number) {
         executeSeekControl({
           player: playerRef.current,
-          rawValue: Number(e.target.value),
+          rawValue: seconds,
           toSafeNumber,
           setCurrentTime,
           resetPlaybackStallWatchdog,
         });
+        dispatchAppEvent(EVENT_NAMES.PLAYBACK_TIME_UPDATED, { currentTime: toSafeNumber(seconds, 0), duration: toSafeNumber(playerRef.current?.getDuration?.(), 0) });
       }
 
       function handleVolumeChange(e: ChangeEvent<HTMLInputElement>) {
@@ -4632,33 +4635,13 @@ export function PlayerExperience({
                 </div>
 
                 <div className="overlayBottom">
-                  <div className="overlayProgressWrap">
-                    {isScrubbing ? (
-                      <div
-                        className="overlayProgressIndicator"
-                        style={{ left: `${progressPercent}%` }}
-                        aria-hidden="true"
-                      >
-                        {elapsedLabel}
-                      </div>
-                    ) : null}
-                    <input
-                      type="range"
-                      className="overlayProgress"
-                      min={0}
-                      max={Math.max(1, safeDuration)}
-                      step={0.5}
-                      value={safeCurrentTime}
-                      onChange={handleSeek}
-                      onMouseDown={() => setIsScrubbing(true)}
-                      onMouseUp={() => setIsScrubbing(false)}
-                      onTouchStart={() => setIsScrubbing(true)}
-                      onTouchEnd={() => setIsScrubbing(false)}
-                      onFocus={() => setIsScrubbing(true)}
-                      onBlur={() => setIsScrubbing(false)}
-                      aria-label={`Seek position ${elapsedLabel} of ${durationLabel}`}
-                    />
-                  </div>
+                  <PlayerProgressScrubber
+                    videoId={currentVideo.id}
+                    currentTime={safeCurrentTime}
+                    duration={safeDuration}
+                    onSeek={handleSeekSeconds}
+                    onScrubbingChange={setIsScrubbing}
+                  />
                   <div className="overlayVolume">
                     <button
                       type="button"
