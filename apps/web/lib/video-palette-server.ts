@@ -44,6 +44,9 @@ const INFLIGHT_MAX_ENTRIES = 50;
 const WATCH_PAGE_HEADERS = {
   "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
   "Accept-Language": "en-US,en;q=0.9",
+  // Pre-accept the consent interstitial; without it datacenter IPs can be served
+  // a consent/bot page instead of the watch page (no ytInitialPlayerResponse).
+  Cookie: "CONSENT=YES+1; SOCS=CAI",
 };
 
 const SHEET_HEADERS = {
@@ -124,48 +127,88 @@ async function decodeSheetFrames(sheetBuffer: Buffer): Promise<{
   }
 }
 
-/** Fetch the watch page and parse the storyboard spec + chosen level. */
-async function fetchStoryboardContext(videoId: string): Promise<StoryboardContext | null> {
-  const watchResponse = await fetchWithTimeout(
+type StoryboardFetchResult =
+  | { status: "ok"; context: StoryboardContext }
+  | { status: "none" }
+  | { status: "transient" };
+
+/**
+ * Fetch the watch page and parse the storyboard spec + chosen level.
+ *
+ * Distinguishes three outcomes so callers can avoid caching transient
+ * failures forever:
+ *   - `ok`        — a usable storyboard spec was parsed
+ *   - `none`      — YouTube answered cleanly and the video genuinely has no
+ *                   storyboard (safe to persist as a negative)
+ *   - `transient` — network error, non-OK status, consent/bot interstitial or
+ *                   unparseable payload (MUST NOT be persisted)
+ */
+async function fetchStoryboardContext(videoId: string): Promise<StoryboardFetchResult> {
+  const attempts = [
     `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en`,
-    WATCH_PAGE_HEADERS,
-    WATCH_PAGE_TIMEOUT_MS,
-  );
-  if (!watchResponse) {
-    return null;
+    `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en&bpctr=9999999999&has_verified=1`,
+  ];
+
+  for (const url of attempts) {
+    const watchResponse = await fetchWithTimeout(url, WATCH_PAGE_HEADERS, WATCH_PAGE_TIMEOUT_MS);
+    if (!watchResponse) {
+      continue;
+    }
+
+    let html: string;
+    try {
+      html = await watchResponse.text();
+    } catch {
+      continue;
+    }
+
+    const playerResponse = extractPlayerResponseFromHtml(html);
+    const fields = readPlayerResponsePaletteFields(playerResponse);
+    if (!fields) {
+      // No ytInitialPlayerResponse — consent/bot page or markup change.
+      continue;
+    }
+    if (!fields.playable) {
+      // Playability not OK (bot check, login wall, …) — transient, not a
+      // definitive "this video has no storyboard".
+      continue;
+    }
+    if (!fields.storyboardSpec) {
+      // Playable response with no storyboard: a genuine negative.
+      return { status: "none" };
+    }
+
+    const spec = parseStoryboardSpec(fields.storyboardSpec);
+    if (!spec) {
+      return { status: "none" };
+    }
+
+    const level = selectStoryboardLevel(spec.levels, fields.durationSec);
+    if (!level) {
+      return { status: "none" };
+    }
+
+    return { status: "ok", context: { durationSec: fields.durationSec, spec, level } };
   }
 
-  let html: string;
-  try {
-    html = await watchResponse.text();
-  } catch {
-    return null;
-  }
-
-  const playerResponse = extractPlayerResponseFromHtml(html);
-  const fields = readPlayerResponsePaletteFields(playerResponse);
-  if (!fields || !fields.playable || !fields.storyboardSpec) {
-    return null;
-  }
-
-  const spec = parseStoryboardSpec(fields.storyboardSpec);
-  if (!spec) {
-    return null;
-  }
-
-  const level = selectStoryboardLevel(spec.levels, fields.durationSec);
-  if (!level) {
-    return null;
-  }
-
-  return { durationSec: fields.durationSec, spec, level };
+  return { status: "transient" };
 }
 
-async function computeStoryboardData(videoId: string): Promise<ResolvedStoryboard> {
-  const context = await fetchStoryboardContext(videoId);
-  if (!context) {
-    return emptyResolved(videoId);
+type ComputeOutcome = {
+  resolved: ResolvedStoryboard;
+  /** False when the failure was transient — do not persist a negative row. */
+  persist: boolean;
+};
+
+async function computeStoryboardData(videoId: string): Promise<ComputeOutcome> {
+  const fetchResult = await fetchStoryboardContext(videoId);
+  if (fetchResult.status !== "ok") {
+    return {
+      resolved: emptyResolved(videoId),
+      persist: fetchResult.status === "none",
+    };
   }
+  const { context } = fetchResult;
 
   const { durationSec, spec, level } = context;
 
@@ -230,10 +273,13 @@ async function computeStoryboardData(videoId: string): Promise<ResolvedStoryboar
   frames.sort((a, b) => a.t - b.t);
 
   return {
-    videoId,
-    durationSec,
-    frames: thinPaletteFrames(frames, MAX_TIMELINE_FRAMES),
-    descriptor,
+    resolved: {
+      videoId,
+      durationSec,
+      frames: thinPaletteFrames(frames, MAX_TIMELINE_FRAMES),
+      descriptor,
+    },
+    persist: true,
   };
 }
 
@@ -265,15 +311,16 @@ async function resolveStoryboard(videoId: string): Promise<ResolvedStoryboard> {
   }
 
   const task = computeStoryboardData(videoId)
-    .then(async (resolved) => {
-      // Persist positives and negatives alike so we never re-fetch a video.
-      await writeStoredStoryboardRow({
-        videoId,
-        durationSec: resolved.durationSec,
-        frames: resolved.frames,
-        descriptor: resolved.descriptor,
-      });
-      return resolved;
+    .then(async (outcome) => {
+      if (outcome.persist) {
+        await writeStoredStoryboardRow({
+          videoId,
+          durationSec: outcome.resolved.durationSec,
+          frames: outcome.resolved.frames,
+          descriptor: outcome.resolved.descriptor,
+        });
+      }
+      return outcome.resolved;
     })
     .catch(() => emptyResolved(videoId))
     .finally(() => {

@@ -19,7 +19,7 @@ import type { PaletteFrame, VideoPaletteTimeline } from "@/lib/ambient-plasma";
 import type { VideoStoryboardDescriptor } from "@/lib/storyboard-preview";
 
 /** A video with no storyboard is re-checked after this long. */
-const NEGATIVE_TTL_MS = 24 * 60 * 60 * 1000;
+const NEGATIVE_TTL_MS = 60 * 60 * 1000;
 /** Short in-process memo only — avoids repeated reads within one tick. */
 const MEMO_TTL_MS = 5 * 60 * 1000;
 
