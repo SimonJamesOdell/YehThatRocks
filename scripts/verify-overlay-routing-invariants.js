@@ -300,7 +300,7 @@ function main() {
   assertContains(chatStreamRouteSource, "SSE_CONNECTION_LIMIT_PER_IP", "Chat stream API defines a per-IP SSE connection limit", failures);
   assertContains(
     chatStreamRouteSource,
-    'CHAT_SSE_MAX_CONNECTIONS_PER_IP || "3"',
+    'readPositiveNumberEnv("CHAT_SSE_MAX_CONNECTIONS_PER_IP", 3, 1)',
     "Chat stream API leaves browser connection slots free by default",
     failures,
   );
@@ -311,6 +311,27 @@ function main() {
   assertContains(chatStreamRouteSource, "const stream = new ReadableStream({", "Chat stream API uses SSE readable stream", failures);
   assertContains(chatStreamRouteSource, "controller.enqueue(encoder.encode(\": heartbeat\\n\\n\"));", "Chat stream API emits heartbeat comments", failures);
   assertContains(chatStreamRouteSource, "\"Content-Type\": \"text/event-stream\"", "Chat stream API sets SSE content type", failures);
+  // Env parsing must go through readPositiveNumberEnv (numeric fallback, NaN-safe).
+  // Number("3_600_000") is NaN and setTimeout(fn, NaN) fires after ~1ms, which
+  // previously closed every SSE stream immediately and broke live chat delivery.
+  assertContains(
+    chatStreamRouteSource.replace(/\r\n/g, "\n"),
+    'readPositiveNumberEnv(\n  "CHAT_SSE_MAX_CONNECTION_LIFETIME_MS",\n  3_600_000,\n  60_000,\n)',
+    "Chat stream lifetime default uses the NaN-safe env helper with a 1h fallback",
+    failures,
+  );
+  assertNotContains(
+    chatStreamRouteSource,
+    "Number(process.env.",
+    "Chat stream API no longer parses env values with raw Number(process.env...)",
+    failures,
+  );
+  assertContains(
+    chatStreamRouteSource,
+    "SSE_MAX_CONNECTION_LIFETIME_MS",
+    "Chat stream API keeps its SSE lifetime cap",
+    failures,
+  );
 
   // CSS: performance modal.
   assertContains(cssSource, ".performanceQuickLaunch", "CSS defines top-right performance launcher styles", failures);

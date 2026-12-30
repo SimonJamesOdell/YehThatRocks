@@ -15,9 +15,18 @@ export function finitePercentOrNull(value: number | null | undefined): number | 
   return numeric === null ? null : clampPercent(numeric);
 }
 
+function parseEnvNumber(raw: string | undefined): number | null {
+  if (raw === undefined || raw.trim() === "") {
+    return null;
+  }
+
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function readPositiveNumberEnv(name: string, fallback: number, min: number): number {
-  const parsed = Number(process.env[name] ?? fallback);
-  if (!Number.isFinite(parsed)) {
+  const parsed = parseEnvNumber(process.env[name]);
+  if (parsed === null) {
     return fallback;
   }
 
@@ -25,8 +34,8 @@ export function readPositiveNumberEnv(name: string, fallback: number, min: numbe
 }
 
 export function readPositiveIntEnv(name: string, fallback: number, min: number, max: number) {
-  const parsed = Number(process.env[name] ?? fallback);
-  if (!Number.isFinite(parsed)) {
+  const parsed = parseEnvNumber(process.env[name]);
+  if (parsed === null) {
     return fallback;
   }
 

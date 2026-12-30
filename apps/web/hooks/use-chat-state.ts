@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseJsonOrNull } from "@/lib/parse-json";
 
 type MagazineRailTrack = {
@@ -57,6 +57,7 @@ export type ChatStateResult = {
   isMagazineLoading: boolean;
   handleChatSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   handleDeleteChatMessage: (messageId: number) => Promise<void>;
+  appendChatMessage: (message: ChatMessage) => void;
 };
 
 type ChatDeleteEvent = {
@@ -479,6 +480,18 @@ export function useChatState({
     }
   }
 
+  const appendChatMessage = useCallback((message: ChatMessage) => {
+    if (!message || !Number.isInteger(message.id)) {
+      return;
+    }
+    setChatMessages((current) => {
+      if (current.some((existing) => existing.id === message.id)) {
+        return current;
+      }
+      return [...current, message];
+    });
+  }, []);
+
   async function handleDeleteChatMessage(messageId: number) {
     if (!Number.isInteger(messageId) || messageId <= 0) {
       return;
@@ -539,5 +552,6 @@ export function useChatState({
     isMagazineLoading,
     handleChatSubmit,
     handleDeleteChatMessage,
+    appendChatMessage,
   };
 }

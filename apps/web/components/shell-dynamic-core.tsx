@@ -555,7 +555,7 @@ function ShellDynamicInner({
     chatMessages, onlineUsers, chatDraft, setChatDraft,
     chatError, isChatLoading, hasAttemptedChatLoad, isChatSubmitting, deletingMessageIds,
     flashingChatTabs, chatListRef, latestMagazineTracks, isMagazineLoading,
-    handleChatSubmit, handleDeleteChatMessage,
+    handleChatSubmit, handleDeleteChatMessage, appendChatMessage,
   } = useChatState({
     initialPathname: pathname,
     pathname,
@@ -616,6 +616,11 @@ function ShellDynamicInner({
         throw new Error(`share-chat-failed:${response.status}`);
       }
 
+      const payload = (await parseJsonOrNull(response)) as { message?: ChatMessage } | null;
+      if (payload?.message) {
+        appendChatMessage(payload.message);
+      }
+
       setChatShareState("sent");
     } catch {
       setChatShareState("error");
@@ -629,7 +634,7 @@ function ShellDynamicInner({
       setChatShareState("hidden");
       chatShareResetTimeoutRef.current = null;
     }, 1800);
-  }, [currentVideo.channelTitle, currentVideo.id, currentVideo.title, fetchWithAuthRetry]);
+  }, [appendChatMessage, currentVideo.channelTitle, currentVideo.id, currentVideo.title, fetchWithAuthRetry]);
   const {
     deletingMagazineSlugs,
     magazineDeleteErrors,

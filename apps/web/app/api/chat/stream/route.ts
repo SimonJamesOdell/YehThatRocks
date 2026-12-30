@@ -4,26 +4,29 @@ import { z } from "zod";
 import { getOptionalApiAuth } from "@/lib/auth-request";
 import { chatChannel, chatEvents } from "@/lib/chat-events";
 import { HTTP_UNAUTHORIZED } from "@/lib/http-status";
+import { readPositiveNumberEnv } from "@/lib/number-utils";
 
 const streamQuerySchema = z.object({
   mode: z.enum(["global", "video"]).default("global"),
   videoId: z.string().trim().min(1).max(32).optional(),
 });
 
-const SSE_CONNECTION_LIMIT_TOTAL = Math.max(50, Number(process.env.CHAT_SSE_MAX_CONNECTIONS_TOTAL || "500"));
-const SSE_CONNECTION_LIMIT_PER_IP = Math.max(
-  1,
-  Number(process.env.CHAT_SSE_MAX_CONNECTIONS_PER_IP || "3"),
-);
+// Env parsing goes through readPositiveNumberEnv: it takes a numeric fallback
+// and returns the fallback when the env value is unparseable, so a malformed
+// value can never become NaN. (A NaN delay passed to setTimeout fires after
+// ~1ms, which previously closed every SSE stream immediately.)
+const SSE_CONNECTION_LIMIT_TOTAL = readPositiveNumberEnv("CHAT_SSE_MAX_CONNECTIONS_TOTAL", 500, 50);
+const SSE_CONNECTION_LIMIT_PER_IP = readPositiveNumberEnv("CHAT_SSE_MAX_CONNECTIONS_PER_IP", 3, 1);
 
 // Hard cap on how long a single SSE stream may live. A half-open connection
 // (client vanished without a clean FIN) never fires the abort listener and the
 // heartbeat enqueue is silently buffered by TCP, so without this cap a stream
 // could linger for days (observed at 30h+). EventSource clients auto-reconnect
 // on close, so reaping long-lived streams is invisible to users.
-const SSE_MAX_CONNECTION_LIFETIME_MS = Math.max(
+const SSE_MAX_CONNECTION_LIFETIME_MS = readPositiveNumberEnv(
+  "CHAT_SSE_MAX_CONNECTION_LIFETIME_MS",
+  3_600_000,
   60_000,
-  Number(process.env.CHAT_SSE_MAX_CONNECTION_LIFETIME_MS || "3_600_000"),
 );
 
 const activeSseConnectionIds = new Set<string>();

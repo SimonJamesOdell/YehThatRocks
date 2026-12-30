@@ -9,22 +9,27 @@ import {
 } from "@/lib/catalog-data-genres";
 import { getGenreSlug, hasDatabaseUrl, type CategoryArtistCard, type GenreCard } from "@/lib/catalog-data-utils";
 import { TOP_LEVEL_GENRE_BUCKETS } from "@/lib/genre-buckets";
+import { readPositiveIntEnv } from "@/lib/number-utils";
 import { getRuntimeProfilingSnapshot, isRuntimeSqlPressureElevated } from "@/lib/runtime-profiler";
 
 const SNAPSHOT_NAME = "categories_new";
 const SNAPSHOT_TOP_LEVEL_KEY = "top-level";
 const SNAPSHOT_ARTIST_LIMIT = 25_000;
 const CATEGORIES_NEW_SNAPSHOT_BUILD_DEBOUNCE_MS = 5_000;
-const CATEGORIES_NEW_SNAPSHOT_PRESSURE_BACKOFF_MS = Math.max(
+const CATEGORIES_NEW_SNAPSHOT_PRESSURE_BACKOFF_MS = readPositiveIntEnv(
+  "CATEGORIES_NEW_SNAPSHOT_PRESSURE_BACKOFF_MS",
+  30_000,
   5_000,
-  Math.min(120_000, Number(process.env.CATEGORIES_NEW_SNAPSHOT_PRESSURE_BACKOFF_MS || "30_000")),
+  120_000,
 );
 // Pause between each genre during a full snapshot rebuild
 // to avoid saturating MySQL on small VPS instances.
 // Default 1.5s. Set to 0 for no delay.
-const CATEGORIES_SNAPSHOT_INTER_GENRE_DELAY_MS = Math.max(
+const CATEGORIES_SNAPSHOT_INTER_GENRE_DELAY_MS = readPositiveIntEnv(
+  "CATEGORIES_SNAPSHOT_INTER_GENRE_DELAY_MS",
+  1_500,
   0,
-  Math.min(30_000, Number(process.env.CATEGORIES_SNAPSHOT_INTER_GENRE_DELAY_MS || "1500")),
+  30_000,
 );
 
 export type CategoriesNewTopLevelCard = GenreCard & {
