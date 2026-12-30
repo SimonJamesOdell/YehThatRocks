@@ -154,10 +154,29 @@
   "overrides": {
     "brace-expansion": "1.1.21",
     "@typescript-eslint/typescript-estree": {
-      "brace-expansion": "5.0.12"
+      "brace-expansion": "5.0.12",
+      "minimatch": "11.0.31"
     },
     "prisma": {
-      "mysql2": "3.24.5"
+      "mysql2": "3.27.0"
+    },
+    "jsdom": {
+      "parse5": "8.1.1"
+    },
+    "@babel/core": {
+      "semver": "6.3.2"
+    },
+    "@babel/helper-compilation-targets": {
+      "semver": "6.3.2"
+    },
+    "eslint-plugin-import": {
+      "semver": "6.3.2"
+    },
+    "eslint-plugin-react": {
+      "semver": "6.3.2"
+    },
+    "node-exports-info": {
+      "semver": "6.3.2"
     },
     "@prisma/config": {
       "deepmerge-ts": "8.0.2",
@@ -181,6 +200,6 @@
     "@prisma/client": "7.10.1",
     "dotenv": "^17.4.2",
     "googleapis": "^159.0.0",
-    "mysql2": "^3.22.5"
+    "mysql2": "^3.27.0"
   }
 }
