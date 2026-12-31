@@ -11,6 +11,7 @@ const path = require("node:path");
 const {
   readFileStrict,
   assertContains,
+  assertNotContains,
   finishInvariantCheck,
 } = require("./lib/test-harness");
 
@@ -103,6 +104,47 @@ function main() {
     postSource,
     "FAILED (consecutive failures:",
     "facebook-browser-post logs a failure streak counter",
+    failures,
+  );
+
+  // The new-video poster carries its own copy of the composer flow and had the
+  // same hard Next-step requirement (plus a probe that clicked Post before the
+  // pause check). Guard both fixes there too.
+  const newVideoFile = path.join(
+    ROOT,
+    "scripts",
+    "facebook-group-new-video-browser-post.js",
+  );
+  const newVideoSource = readFileStrict(newVideoFile, ROOT);
+
+  assertContains(
+    newVideoSource,
+    'const submitLabelPattern = /^(post|publish|share now)$/i;',
+    "new-video poster recognises a visible submit control as single-step composer",
+    failures,
+  );
+  assertContains(
+    newVideoSource,
+    'Could not find the Facebook Next span or a submit control.',
+    "new-video poster error message names both Next and submit control",
+    failures,
+  );
+  assertContains(
+    newVideoSource,
+    "const nextStep = await clickNextSpan(page);",
+    "new-video poster checks for Next before submitting",
+    failures,
+  );
+  assertContains(
+    newVideoSource,
+    "Composer is single-step (no Next button) — continuing directly to Post.",
+    "new-video poster logs the single-step fallback path",
+    failures,
+  );
+  assertNotContains(
+    newVideoSource,
+    'console.log("[new-video-browser-post] Looking for Post button (Page flow).");',
+    "new-video poster no longer probes for Post by clicking it",
     failures,
   );
 

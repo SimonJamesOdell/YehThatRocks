@@ -352,30 +352,58 @@ async function clickNextSpan(page) {
         return span.textContent && span.textContent.trim().toLowerCase() === "next";
       });
 
-      if (!target) {
-        return {
-          clicked: false,
-          availableLabels: spans
-            .filter((span) => isVisible(span))
-            .map((span) => (span.textContent || "").trim())
-            .filter(Boolean)
-            .slice(0, 50),
-        };
+      if (target) {
+        target.scrollIntoView({ block: "center", inline: "center" });
+        const clickTarget = target.closest('[role="button"]') || target;
+        if (clickTarget instanceof HTMLElement && typeof clickTarget.click === "function") {
+          clickTarget.click();
+        }
+        clickTarget.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+        return { clicked: true, match: "next-span" };
       }
 
-      target.scrollIntoView({ block: "center", inline: "center" });
-      const clickTarget = target.closest('[role="button"]') || target;
-      if (clickTarget instanceof HTMLElement && typeof clickTarget.click === "function") {
-        clickTarget.click();
-      }
-      clickTarget.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+      // Facebook's composer is single-step (Create Post -> Post) for some
+      // accounts/surfaces. When no Next control exists but a submit control is
+      // already visible, report that so the caller can submit instead of
+      // hard-failing. Scope to the open composer dialog when there is one.
+      const submitLabelPattern = /^(post|publish|share now)$/i;
+      const dialogs = Array.from(document.querySelectorAll('div[role="dialog"]'));
+      const scope = dialogs.length > 0 ? dialogs[dialogs.length - 1] : document;
+      const scopedSpans = Array.from(scope.querySelectorAll("span"));
 
-      return { clicked: true, match: "next-span" };
+      const submitButton = Array.from(scope.querySelectorAll('[role="button"][aria-label]'))
+        .find((element) => isVisible(element)
+          && submitLabelPattern.test(String(element.getAttribute("aria-label") || "").trim()));
+
+      if (submitButton) {
+        return { clicked: false, submitReady: true, match: "aria-label-submit" };
+      }
+
+      const submitSpan = scopedSpans.find((span) => isVisible(span)
+        && submitLabelPattern.test(String(span.textContent || "").trim()));
+
+      if (submitSpan) {
+        return { clicked: false, submitReady: true, match: "submit-span" };
+      }
+
+      return {
+        clicked: false,
+        availableLabels: spans
+          .filter((span) => isVisible(span))
+          .map((span) => (span.textContent || "").trim())
+          .filter(Boolean)
+          .slice(0, 50),
+      };
     });
 
     if (result && result.clicked) {
       console.log(`[new-video-browser-post] Clicked Next via ${result.match}.`);
-      return;
+      return { clicked: true, match: result.match };
+    }
+
+    if (result && result.submitReady) {
+      console.log(`[new-video-browser-post] No Next control present; submit control already visible (${result.match}) — using single-step composer.`);
+      return { clicked: false, submitReady: true, match: result.match };
     }
 
     lastLabels = Array.isArray(result?.availableLabels) ? result.availableLabels : [];
@@ -383,7 +411,7 @@ async function clickNextSpan(page) {
   }
 
   const labels = lastLabels.length > 0 ? lastLabels.join(" | ") : "none";
-  throw new Error(`Could not find the Facebook Next span. Visible span labels: ${labels}`);
+  throw new Error(`Could not find the Facebook Next span or a submit control. Visible span labels: ${labels}`);
 }
 
 async function clickPostButton(page) {
@@ -549,31 +577,25 @@ async function runPostFlow({ video, groupUrl, profileDir, headed, dryRun, channe
     console.log("[new-video-browser-post] Waiting 5 seconds for Facebook to build the post preview.");
     await page.waitForTimeout(5000);
 
-    // Facebook Pages show the Post button directly after the link preview loads
-    // (no "Next" step). Facebook Groups have a two-step "Next" → "Post" flow.
-    // Try Post-first; if it's not visible, fall back to the Group flow.
-    let postButtonFound = false;
-    try {
-      console.log("[new-video-browser-post] Looking for Post button (Page flow).");
-      await clickPostButton(page);
-      postButtonFound = true;
-    } catch {
-      console.log("[new-video-browser-post] Post button not visible yet — trying Group flow via Next.");
-    }
-
-    if (!postButtonFound) {
-      console.log("[new-video-browser-post] Looking for Next button (Group flow).");
-      await clickNextSpan(page);
+    // Facebook posts go through one of two composer flows: a two-step
+    // "Next" → "Post" flow, or a single-step composer where Post is already
+    // visible. Detect the Next step WITHOUT clicking Post, so the
+    // pause-before-submit check can still stop before anything is published.
+    console.log("[new-video-browser-post] Checking composer for a Next step.");
+    const nextStep = await clickNextSpan(page);
+    if (nextStep.clicked) {
       console.log("[new-video-browser-post] Waiting 2 seconds for the second page to load.");
       await page.waitForTimeout(2000);
+    } else {
+      console.log("[new-video-browser-post] Composer is single-step (no Next button) — continuing directly to Post.");
     }
 
     if (pauseBeforeSubmit) {
-      console.log("[new-video-browser-post] Advanced to page 2 and paused before submit.");
+      console.log("[new-video-browser-post] Composer is ready and submission is paused.");
       if (keepBrowserOpen) {
-        inspectionPrompt = "Dialog page 2 is open and submission is paused. Review the remote Chromium window, then press Enter here to close it without posting.";
+        inspectionPrompt = "Composer is open and submission is paused. Review the remote Chromium window, then press Enter here to close it without posting.";
       }
-      return { submitted: false, pausedBeforeSubmit: true, advancedToPage2: true };
+      return { submitted: false, pausedBeforeSubmit: true, advancedToPage2: nextStep.clicked };
     }
 
     let submitted = false;
