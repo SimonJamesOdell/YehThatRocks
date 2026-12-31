@@ -145,8 +145,12 @@ export async function readStoredStoryboardRow(videoId: string): Promise<StoredSt
       computedAtMs,
     };
 
-    const hasData = row.frames.length > 0 || Boolean(row.descriptor);
-    if (!hasData && computedAtMs > 0 && now - computedAtMs > NEGATIVE_TTL_MS) {
+    // A row is only complete when it carries a storyboard descriptor. Empty
+    // rows (no storyboard at all) and still-fallback rows (frames from the
+    // auto-still fallback, no descriptor) are re-checked after the TTL so a
+    // transiently unavailable storyboard can still be picked up later.
+    const isComplete = Boolean(row.descriptor) && row.frames.length > 0;
+    if (!isComplete && computedAtMs > 0 && now - computedAtMs > NEGATIVE_TTL_MS) {
       return null;
     }
 

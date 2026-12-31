@@ -21,6 +21,7 @@ import {
   writeStoredStoryboardRow,
   type StoredStoryboardRow,
 } from "@/lib/video-palette-store";
+import { computeStillPaletteFallback } from "@/lib/video-palette-stills-server";
 import {
   buildStoryboardSheetUrl,
   buildStoryboardSheetUrlTemplate,
@@ -203,6 +204,24 @@ type ComputeOutcome = {
 async function computeStoryboardData(videoId: string): Promise<ComputeOutcome> {
   const fetchResult = await fetchStoryboardContext(videoId);
   if (fetchResult.status !== "ok") {
+    // The watch-page scrape is bot-challenged from datacenter IPs, so on a
+    // production host this is where most videos land. Fall back to YouTube's
+    // public auto stills + Data API duration so the plasma backdrop still has
+    // a (coarser) playback-reactive palette. Rows persisted from this fallback
+    // carry no storyboard descriptor, so the store re-checks them after its
+    // negative TTL — a transient failure never locks a video out forever.
+    const fallback = await computeStillPaletteFallback(videoId);
+    if (fallback.frames.length) {
+      return {
+        resolved: {
+          videoId,
+          durationSec: fallback.durationSec,
+          frames: fallback.frames,
+          descriptor: null,
+        },
+        persist: true,
+      };
+    }
     return {
       resolved: emptyResolved(videoId),
       persist: fetchResult.status === "none",
