@@ -9,7 +9,6 @@ import { AuthModal } from "@/components/auth-modal";
 import { WelcomeModal } from "@/components/welcome-modal";
 import { AnonymousSignupModal } from "@/components/anonymous-signup-modal";
 import { AddToPlaylistButton } from "@/components/add-to-playlist-button";
-import { AmbientBackdrop } from "@/components/ambient-backdrop";
 import { ArtistWikiLink } from "@/components/artist-wiki-link";
 import { ArtistsLetterProvider } from "@/components/artists-letter-provider";
 import { ArtistsLetterNav } from "@/components/artists-letter-nav";
@@ -2603,7 +2602,6 @@ function ShellDynamicInner({
     <OverlayScrollContainerProvider overlayScrollContainerRef={favouritesBlindInnerRef}>
       <ArtistsLetterProvider initialLetter={activeArtistLetter} v={activeVideoId} resume={resumeParam}>
       <main className={shellClassName} style={shellStyle}>
-      <AmbientBackdrop videoId={currentVideo.id} visible={!shouldRenderDesktopIntro} />
       <div className="backdrop" />
       {shouldRenderDesktopIntro ? (
         <DesktopIntroOverlay isLogoReady={isDesktopIntroLogoReady} logoSrc={DESKTOP_INTRO_LOGO_SRC} />
