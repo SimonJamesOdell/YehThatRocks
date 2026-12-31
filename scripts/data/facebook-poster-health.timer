@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the Facebook browser poster health check every 6 hours
+
+[Timer]
+OnBootSec=30min
+OnUnitActiveSec=6h
+Persistent=true
+Unit=facebook-poster-health.service
+
+[Install]
+WantedBy=timers.target

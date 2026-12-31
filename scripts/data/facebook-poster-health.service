@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Facebook browser poster health (failure streak / staleness)
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/yehthatrocks/facebook-browser.env
+ExecStart=/usr/bin/node %h/.local/share/yehthatrocks/facebook-browser/watch-facebook-poster-health.js --state-dir=%h/.local/state/yehthatrocks
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=facebook-poster-health
