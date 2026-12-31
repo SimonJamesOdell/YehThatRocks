@@ -182,6 +182,9 @@ function readState(statePath) {
       posted: [],
       lastCheckedAt: null,
       lastSeenSlug: null,
+      consecutiveFailures: 0,
+      lastFailureAt: null,
+      lastFailureMessage: null,
     };
   }
 
@@ -191,12 +194,21 @@ function readState(statePath) {
       posted: Array.isArray(parsed.posted) ? parsed.posted : [],
       lastCheckedAt: typeof parsed.lastCheckedAt === "string" ? parsed.lastCheckedAt : null,
       lastSeenSlug: typeof parsed.lastSeenSlug === "string" ? parsed.lastSeenSlug : null,
+      consecutiveFailures: Number.isFinite(Number(parsed.consecutiveFailures))
+        ? Number(parsed.consecutiveFailures)
+        : 0,
+      lastFailureAt: typeof parsed.lastFailureAt === "string" ? parsed.lastFailureAt : null,
+      lastFailureMessage:
+        typeof parsed.lastFailureMessage === "string" ? parsed.lastFailureMessage : null,
     };
   } catch {
     return {
       posted: [],
       lastCheckedAt: null,
       lastSeenSlug: null,
+      consecutiveFailures: 0,
+      lastFailureAt: null,
+      lastFailureMessage: null,
     };
   }
 }
@@ -341,7 +353,7 @@ async function findPostButton(page) {
   throw new Error("Could not find the Facebook Post button");
 }
 
-async function clickNextSpan(page) {
+async function clickNextSpan(page, { requireNext = false } = {}) {
   let lastLabels = [];
   for (let attempt = 0; attempt < 30; attempt += 1) {
     const result = await page.evaluate(() => {
@@ -376,30 +388,60 @@ async function clickNextSpan(page) {
         return span.textContent && span.textContent.trim().toLowerCase() === "next";
       });
 
-      if (!target) {
-        return {
-          clicked: false,
-          availableLabels: spans
-            .filter((span) => isVisible(span))
-            .map((span) => (span.textContent || "").trim())
-            .filter(Boolean)
-            .slice(0, 50),
-        };
+      if (target) {
+        target.scrollIntoView({ block: "center", inline: "center" });
+        const clickTarget = target.closest('[role="button"]') || target;
+        if (clickTarget instanceof HTMLElement && typeof clickTarget.click === "function") {
+          clickTarget.click();
+        }
+        clickTarget.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+        return { clicked: true, match: "next-span" };
       }
 
-      target.scrollIntoView({ block: "center", inline: "center" });
-      const clickTarget = target.closest('[role="button"]') || target;
-      if (clickTarget instanceof HTMLElement && typeof clickTarget.click === "function") {
-        clickTarget.click();
-      }
-      clickTarget.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+      // Facebook's composer is single-step again (Create Post -> Post) for some
+      // accounts/surfaces. When no Next control exists but a submit control is
+      // already visible, report that so the caller can skip the two-step flow
+      // instead of hard-failing forever. Scope the search to the open composer
+      // dialog when there is one, so a background feed button can't be mistaken
+      // for the composer's submit control.
+      const submitLabelPattern = /^(post|publish|share now)$/i;
+      const dialogs = Array.from(document.querySelectorAll('div[role="dialog"]'));
+      const scope = dialogs.length > 0 ? dialogs[dialogs.length - 1] : document;
+      const scopedSpans = Array.from(scope.querySelectorAll("span"));
 
-      return { clicked: true, match: "next-span" };
+      const submitButton = Array.from(scope.querySelectorAll('[role="button"][aria-label]'))
+        .find((element) => isVisible(element)
+          && submitLabelPattern.test(String(element.getAttribute("aria-label") || "").trim()));
+
+      if (submitButton) {
+        return { clicked: false, submitReady: true, match: "aria-label-submit" };
+      }
+
+      const submitSpan = scopedSpans.find((span) => isVisible(span)
+        && submitLabelPattern.test(String(span.textContent || "").trim()));
+
+      if (submitSpan) {
+        return { clicked: false, submitReady: true, match: "submit-span" };
+      }
+
+      return {
+        clicked: false,
+        availableLabels: spans
+          .filter((span) => isVisible(span))
+          .map((span) => (span.textContent || "").trim())
+          .filter(Boolean)
+          .slice(0, 50),
+      };
     });
 
     if (result && result.clicked) {
       console.log(`[facebook-browser] Clicked Next via ${result.match}.`);
-      return;
+      return { clicked: true, match: result.match };
+    }
+
+    if (result && result.submitReady && !requireNext) {
+      console.log(`[facebook-browser] No Next control present; submit control already visible (${result.match}) — using single-step composer.`);
+      return { clicked: false, submitReady: true, match: result.match };
     }
 
     lastLabels = Array.isArray(result?.availableLabels) ? result.availableLabels : [];
@@ -407,7 +449,7 @@ async function clickNextSpan(page) {
   }
 
   const labels = lastLabels.length > 0 ? lastLabels.join(" | ") : "none";
-  throw new Error(`Could not find the Facebook Next span. Visible span labels: ${labels}`);
+  throw new Error(`Could not find the Facebook Next span or a submit control. Visible span labels: ${labels}`);
 }
 
 async function clickPostButton(page) {
@@ -603,17 +645,21 @@ async function runBrowserPostFlow({
       await page.waitForTimeout(1500);
     }
 
-    console.log(`[${logPrefix}] Looking for Next button.`);
-    await clickNextSpan(page);
-    console.log(`[${logPrefix}] Waiting 2 seconds for the second page to load.`);
-    await page.waitForTimeout(2000);
+    console.log(`[${logPrefix}] Checking composer for a Next step.`);
+    const nextStep = await clickNextSpan(page);
+    if (nextStep.clicked) {
+      console.log(`[${logPrefix}] Waiting 2 seconds for the second page to load.`);
+      await page.waitForTimeout(2000);
+    } else {
+      console.log(`[${logPrefix}] Composer is single-step (no Next button) — continuing directly to Post.`);
+    }
 
     if (pauseBeforeSubmit) {
-      console.log(`[${logPrefix}] Advanced to page 2 and paused before submit.`);
+      console.log(`[${logPrefix}] Composer advanced to the review state and paused before submit.`);
       if (keepBrowserOpen) {
-        inspectionPrompt = "Dialog page 2 is open and submission is paused. Review the remote Chromium window, then press Enter here to close it without posting.";
+        inspectionPrompt = "Composer is open and submission is paused. Review the remote Chromium window, then press Enter here to close it without posting.";
       }
-      return { submitted: false, pausedBeforeSubmit: true, advancedToPage2: true };
+      return { submitted: false, pausedBeforeSubmit: true, advancedToPage2: nextStep.clicked };
     }
 
     let submitted = false;

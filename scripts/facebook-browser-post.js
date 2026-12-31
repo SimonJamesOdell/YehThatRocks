@@ -725,6 +725,11 @@ async function main() {
 
   const releaseLock = acquireLock(lockPath);
 
+  // Failure telemetry: a silent DOM change previously broke every post for
+  // three weeks with no signal. Record consecutive failures in the state file
+  // so a watchdog (or a human) can tell a hard-failing poster from an idle one.
+  let failureStateForCleanup = null;
+
   try {
     // --- Login-only mode ---
     if (loginMode) {
@@ -735,6 +740,7 @@ async function main() {
 
     // --- Load state ---
     const state = readState(statePath);
+    failureStateForCleanup = state;
 
     // --- Build post content ---
     const content = await buildPost(config, state);
@@ -797,9 +803,32 @@ async function main() {
       posted: [...(state.posted || []), newEntry].slice(-1000),
       lastCheckedAt: postedAt,
       lastSeenSlug: content.meta?.slug || state.lastSeenSlug || null,
+      consecutiveFailures: 0,
+      lastFailureAt: state.lastFailureAt || null,
+      lastFailureMessage: state.lastFailureMessage || null,
     });
 
     console.log(`[${logPrefix}] Posted successfully (key: ${content.dedupeKey}).`);
+  } catch (error) {
+    if (failureStateForCleanup) {
+      const failedAt = new Date().toISOString();
+      const message = error && error.message ? error.message : String(error);
+      const consecutiveFailures = Number(failureStateForCleanup.consecutiveFailures || 0) + 1;
+      try {
+        writeState(statePath, {
+          ...failureStateForCleanup,
+          consecutiveFailures,
+          lastFailureAt: failedAt,
+          lastFailureMessage: message.slice(0, 500),
+        });
+      } catch {
+        // Never mask the original failure with a state-write error.
+      }
+      console.error(
+        `[${logPrefix}] FAILED (consecutive failures: ${consecutiveFailures}): ${message}`,
+      );
+    }
+    throw error;
   } finally {
     releaseLock();
   }
